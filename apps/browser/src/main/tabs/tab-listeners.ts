@@ -281,7 +281,7 @@ export function answerWindowOpen(
       disposition === 'foreground-tab' &&
       features === '' &&
       ((c.keepsPinnedHome(tab, url) && c.peeksLinks(tab)) || c.peeksFromFavorite(tab, url));
-    if (opensPeek(disposition, features, url) || leavesHome) {
+    if ((opensPeek(disposition, features, url) && c.peeksLinks(tab)) || leavesHome) {
       c.options.onPeek(url, tab.isPrivate, tab.developer);
       return { action: 'deny' };
     }

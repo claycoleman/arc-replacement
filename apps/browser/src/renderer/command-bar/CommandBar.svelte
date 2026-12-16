@@ -136,6 +136,14 @@
     window.archwayCommand.send({ type: 'input', input: value });
   }
 
+  function onCopy(event: ClipboardEvent): void {
+    const field = event.currentTarget as HTMLInputElement;
+    const whole = field.selectionStart === 0 && field.selectionEnd === field.value.length;
+    if (!whole || /^[a-z][a-z0-9+.-]*:/i.test(field.value) || !/^[^\s]+\.[^\s]{2,}/i.test(field.value)) return;
+    event.preventDefault();
+    event.clipboardData?.setData('text/plain', `https://${field.value}`);
+  }
+
   function onInput(event: Event): void {
     const text = (event.currentTarget as HTMLInputElement).value;
     const deleting = (event as InputEvent).inputType?.startsWith('delete');
@@ -286,6 +294,7 @@
           bind:this={input}
           bind:value
           oninput={onInput}
+          oncopy={onCopy}
           oncompositionstart={() => (composing = true)}
           oncompositionend={() => (composing = false)}
           type="text"

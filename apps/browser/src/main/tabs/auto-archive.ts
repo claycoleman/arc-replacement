@@ -6,6 +6,7 @@ const HOUR_MS = 3_600_000;
 export interface ArchiveCandidate {
   active: boolean;
   pinned: boolean;
+  grouped: boolean;
   private: boolean;
   loading: boolean;
   playing: boolean;
@@ -25,6 +26,7 @@ export function shouldArchive(tab: ArchiveCandidate, now: number, hours: number)
   return !(
     tab.active ||
     tab.pinned ||
+    tab.grouped ||
     tab.private ||
     tab.loading ||
     tab.playing ||

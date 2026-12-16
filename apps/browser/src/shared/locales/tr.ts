@@ -1869,6 +1869,7 @@ export const tr: Record<MessageKey, string> = {
   'settings.stripTrackingOnCopyHint': 'Sayfa adresini kopyalarken utm_*, fbclid, gclid ve benzeri parametreleri sil.',
   'sidebarMenu.footerTools': 'Kenar çubuğu kısayolları',
   'sidebarMenu.chats': 'Sohbetler',
+  'sidebarMenu.create': 'Yeni Alan veya Klasör',
   'sidebarMenu.more': 'Sekmeler, geçmiş ve diğerleri',
   'sidebarMenu.search': 'Ara',
   'sidebarMenu.openTabs': 'Açık sekmeler',

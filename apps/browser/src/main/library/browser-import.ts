@@ -282,8 +282,6 @@ interface ArcSpace {
 }
 
 export function arcSidebarSources(place = importPlace()): ImportSource[] {
-  // Arc for Windows is not confirmed to write this file in the same shape.
-  if (place.dirs !== MAC_DIRS) return [];
   return dirsOf(place, 'Arc')
     .map((dir) => path.join(path.dirname(dir), ARC_SIDEBAR))
     .filter((file) => fs.existsSync(file))

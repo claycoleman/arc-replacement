@@ -34,7 +34,7 @@ export const SHORTCUTS = [
   { id: 'zoomIn', label: 'menu.zoomIn', accelerator: 'CmdOrCtrl+Plus' },
   { id: 'zoomOut', label: 'menu.zoomOut', accelerator: 'CmdOrCtrl+-' },
   { id: 'togglePanel', label: 'menu.togglePanel', accelerator: 'CmdOrCtrl+S' },
-  { id: 'focusSidebar', label: 'menu.focusSidebar', accelerator: 'CmdOrCtrl+Shift+S' },
+  { id: 'focusSidebar', label: 'menu.focusSidebar', accelerator: 'CmdOrCtrl+.' },
   { id: 'toggleAgentPanel', label: 'agentPanel.toggle', accelerator: 'CmdOrCtrl+Shift+A' },
   { id: 'viewSource', label: 'menu.viewSource', accelerator: 'CmdOrCtrl+Alt+U' },
   { id: 'developerTools', label: 'menu.developerTools', accelerator: 'CmdOrCtrl+Alt+I' },

@@ -57,6 +57,7 @@ const DEFAULTS: Settings = {
   sidebarFooterItems: [...DEFAULT_SIDEBAR_FOOTER_ITEMS],
   discardAfterMinutes: DEFAULT_DISCARD_AFTER_MINUTES,
   autoArchiveHours: 12,
+  autoArchiveHoursByProfile: {},
   historyMonths: HISTORY_MONTHS[0],
   adBlocking: true,
   threatProtection: true,
@@ -155,6 +156,7 @@ export function sanitizeSettings(data: unknown, base: Settings = DEFAULTS): Sett
     sidebarFooterItems,
     discardAfterMinutes,
     autoArchiveHours,
+    autoArchiveHoursByProfile,
     historyMonths,
     adBlocking,
     threatProtection,
@@ -244,6 +246,18 @@ export function sanitizeSettings(data: unknown, base: Settings = DEFAULTS): Sett
     sidebarFooterItems: sanitizeSidebarFooterItems(sidebarFooterItems, base.sidebarFooterItems),
     discardAfterMinutes: isDiscardAfterMinutes(discardAfterMinutes) ? discardAfterMinutes : base.discardAfterMinutes,
     autoArchiveHours: isAutoArchiveHours(autoArchiveHours) ? autoArchiveHours : base.autoArchiveHours,
+    autoArchiveHoursByProfile:
+      autoArchiveHoursByProfile &&
+      typeof autoArchiveHoursByProfile === 'object' &&
+      !Array.isArray(autoArchiveHoursByProfile)
+        ? Object.fromEntries(
+            Object.entries(autoArchiveHoursByProfile)
+              .filter(
+                ([profile, hours]) => typeof profile === 'string' && profile.length <= 128 && isAutoArchiveHours(hours),
+              )
+              .slice(0, 200),
+          )
+        : base.autoArchiveHoursByProfile,
     historyMonths: (HISTORY_MONTHS as readonly unknown[]).includes(historyMonths)
       ? (historyMonths as number)
       : base.historyMonths,

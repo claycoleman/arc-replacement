@@ -183,7 +183,13 @@ export class WorkspaceStore {
   spaces(): SpaceView[] {
     return this.entries
       .toSorted((a, b) => a.savedAt - b.savedAt)
-      .map(({ id, name, icon, theme }) => ({ id, name, icon, ...(theme && { theme }) }));
+      .map((entry) => ({
+        id: entry.id,
+        name: entry.name,
+        icon: entry.icon,
+        ...(profileOf(entry) && { profile: profileOf(entry) }),
+        ...(entry.theme && { theme: entry.theme }),
+      }));
   }
   save(name: unknown, window: SavedWindow): boolean {
     return this.saveWithId(name, window) !== null;

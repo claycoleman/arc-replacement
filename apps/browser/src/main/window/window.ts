@@ -50,6 +50,7 @@ import { isLiveFolderKind, LIVE_FOLDER_KINDS, liveFolderSource } from '../../sha
 import { colorSwatch } from './menu-swatch.js';
 import { shortcutAccelerator, type ShortcutId } from '../../shared/shortcuts.js';
 import { spaceFileText, type WorkspaceStore } from '../library/workspaces.js';
+import { isMeetingLink } from '../../shared/meeting-links.js';
 import { spaceForUrl } from '../../shared/space-rules.js';
 import { DEFAULT_SPACE_ID, SPACE_ICONS, type SpaceView } from '../../shared/workspaces.js';
 import type { BookmarkImportResult, HistoryImportResult } from '../library/browser-import.js';
@@ -285,6 +286,7 @@ export interface WindowOptions {
   tab?: DetachedTab;
   from?: ArchwayWindow;
   blank?: boolean;
+  fullScreen?: boolean;
 }
 
 export class ArchwayWindow {
@@ -352,6 +354,8 @@ export class ArchwayWindow {
   private capturingArea = false;
   private readonly agentControl: AgentControl;
   private readonly peek: LinkPeek;
+  private lastClosedPeek: { url: string; title: string; isPrivate: boolean; developer?: boolean; at: number } | null =
+    null;
   private lastNavigationGesture: { source: 'native' | 'page'; direction: 'back' | 'forward'; at: number } | null = null;
 
   constructor(
@@ -408,6 +412,7 @@ export class ArchwayWindow {
       ...(this.glassApplied ? { vibrancy: 'hud' as const } : {}),
       visualEffectState: 'active',
       show: false,
+      ...(options.fullScreen ? { fullscreen: true } : {}),
     });
     this.activeProjectId = this.addProject().id;
     this.window.contentView.addChildView(this.ui);
@@ -421,6 +426,10 @@ export class ArchwayWindow {
         this.preconnector.cancel();
         if (mode === 'edit-pinned') {
           this.updatePinnedTarget(input);
+          return;
+        }
+        if (mode === 'edit-current' && input === this.tabs.activeUrl) {
+          this.tabs.reload();
           return;
         }
         if (!engine && !this.isPrivate && app.extensionBridge.omniboxSubmit(input, mode === 'new-tab')) return;
@@ -570,6 +579,10 @@ export class ArchwayWindow {
       keepAwake: (url) => keepsAwake(app.settings.get().keepAwakeSites, url),
       pinnedTabsStayHome: () => app.settings.get().pinnedTabsStayHome,
       linkPeek: () => app.settings.get().linkPeek,
+      autoArchiveHours: (space) => {
+        const profile = app.workspaces.profile(space) ?? 'default';
+        return app.settings.get().autoArchiveHoursByProfile[profile] ?? app.settings.get().autoArchiveHours;
+      },
       isFavorite: (url) => app.favorites.has(url),
       pictureInPicture: () => app.settings.get().pictureInPicture,
       spaceIds: () => this.spaces().map((space) => space.id),
@@ -682,7 +695,7 @@ export class ArchwayWindow {
         return response === 1;
       },
       onContextMenu: (contents, params) => this.showContextMenu(contents, params),
-      onPeek: (url, isPrivate, developer) => this.peek.open(url, isPrivate, this.peekOwner(), developer),
+      onPeek: (url, isPrivate, developer) => this.openPeekableLink(url, isPrivate, developer),
       requestRules: () => app.requestRules.list(),
       translation: () => {
         const locale = getLocale();
@@ -732,6 +745,9 @@ export class ArchwayWindow {
       onClosed: () => {
         if (this.window.isDestroyed()) return;
         if (!this.tabs.focusActive()) this.uiContents.focus();
+      },
+      onDismissed: (page) => {
+        this.lastClosedPeek = { ...page, at: Date.now() };
       },
     });
     this.navigationHint = new NavigationHint({ window: this.window, area: () => this.pageArea });
@@ -1733,7 +1749,7 @@ export class ArchwayWindow {
   openAddress(): void {
     const url = this.tabs.activeUrl;
     this.openCommandBar(
-      'navigate',
+      'edit-current',
       url === NEW_TAB_URL || url === 'about:blank' || url === this.app.extensionBridge.newTabOverride() ? '' : url,
     );
   }
@@ -1764,7 +1780,7 @@ export class ArchwayWindow {
     if (!this.tabs.focusActive()) this.uiContents.focus();
   }
 
-  private openCommandBar(mode: 'navigate' | 'new-tab' | 'edit-pinned', value: string): void {
+  private openCommandBar(mode: 'navigate' | 'new-tab' | 'edit-current' | 'edit-pinned', value: string): void {
     this.preconnector.opened(this.app.searchEngine());
     this.commandBar.open(this.commandHost, {
       placeholder: this.app.searchEngine().placeholder,
@@ -1988,9 +2004,16 @@ export class ArchwayWindow {
       case 'clean-tabs':
         void tabs.cleanTabs();
         break;
-      case 'reopen-closed-tab':
-        tabs.reopenClosed();
+      case 'reopen-closed-tab': {
+        const peek = this.lastClosedPeek;
+        if (peek && peek.at >= tabs.lastClosedAt) {
+          this.lastClosedPeek = null;
+          this.peek.open(peek.url, peek.isPrivate, this.peekOwner(), peek.developer);
+        } else {
+          tabs.reopenClosed();
+        }
         break;
+      }
       case 'new-blank-window':
         this.app.openWindow({ blank: true, from: this });
         break;
@@ -2928,6 +2951,24 @@ export class ArchwayWindow {
   private toggleFavorite(url: string, title = url, faviconUrl: string | null = null): void {
     if (this.isPrivate || this.webApp) return;
     if (this.app.favorites.toggle({ url, title, faviconUrl })) this.app.favoritesChanged();
+  }
+
+  private openPeekableLink(url: string, isPrivate: boolean, developer: boolean): void {
+    const routed = isPrivate
+      ? undefined
+      : (spaceForUrl(this.app.settings.get().spaceRules, url, [
+          DEFAULT_SPACE_ID,
+          ...this.spaces().map((space) => space.id),
+        ]) ?? undefined);
+    if (routed) {
+      this.tabs.openExternal(url, routed);
+      return;
+    }
+    if (isMeetingLink(url)) {
+      this.tabs.openExternal(url);
+      return;
+    }
+    this.peek.open(url, isPrivate, this.peekOwner(), developer);
   }
 
   private popup(template: Electron.MenuItemConstructorOptions[]): void {

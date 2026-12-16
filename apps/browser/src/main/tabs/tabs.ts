@@ -154,6 +154,7 @@ interface TabManagerOptions {
   keepAwake?: (url: string) => boolean;
   pinnedTabsStayHome?: () => boolean;
   linkPeek?: () => boolean;
+  autoArchiveHours?: (space: string) => number;
   isFavorite?: (url: string) => boolean;
   pictureInPicture?: () => boolean;
   onChange: (persist: PersistChange) => void;
@@ -824,6 +825,10 @@ export class TabManager {
     });
   }
 
+  get lastClosedAt(): number {
+    return this.options.closed.at(-1)?.closedAt ?? 0;
+  }
+
   get selectedTabIds(): TabId[] {
     return this.selectionOrder()
       .filter((tab) => this.selected.has(tab.id))
@@ -1414,6 +1419,8 @@ export class TabManager {
       here.some((tab) => this.selected.has(tab.id) && !!tab.pinnedUrl !== !!here[from].pinnedUrl)
     )
       return;
+    const split = this.splitOf(id);
+    if (split && split.length > 1) for (const member of split) if (!selected.includes(member)) selected.push(member);
     const ordered = moveTabSelection(here, selected, id, toIndex);
     const slots = this.tabs.flatMap((tab, index) => (tab.space === this.space ? [index] : []));
     slots.forEach((slot, index) => (this.tabs[slot] = ordered[index]));
@@ -1425,6 +1432,8 @@ export class TabManager {
     const order = this.listOrder().map((tab) => tab.id);
     const selected = this.selectedTabIds;
     const moving = new Set(selected.includes(id) ? selected.filter((item) => order.includes(item)) : [id]);
+    const split = this.splitOf(id);
+    if (split && split.length > 1) for (const member of split) if (order.includes(member)) moving.add(member);
     if (!order.includes(id) || !order.includes(target) || moving.has(target)) return;
     const rest = order.filter((item) => !moving.has(item));
     rest.splice(rest.indexOf(target) + (after ? 1 : 0), 0, ...order.filter((item) => moving.has(item)));
@@ -1489,6 +1498,7 @@ export class TabManager {
       const candidate = {
         active: this.isVisible(tab),
         pinned: tab.pinnedUrl !== null,
+        grouped: tab.group !== null,
         private: tab.isPrivate,
         loading: tab.loading,
         playing: !!contents?.isCurrentlyAudible() || keepsPlaying(tab) || tab.playingMedia > 0,
@@ -1498,7 +1508,7 @@ export class TabManager {
         hasLiveChild: this.tabs.some((item) => item.openerId === tab.id && !!item.view),
         inactiveSince: Math.max(tab.inactiveSince, this.options.sharedActivity?.(tab.link) ?? 0),
       };
-      if (!shouldArchive(candidate, now, hours)) continue;
+      if (!shouldArchive(candidate, now, this.options.autoArchiveHours?.(tab.space) ?? hours)) continue;
       this.closeApproved(tab.id);
       count++;
     }
@@ -1819,6 +1829,17 @@ export class TabManager {
     const history = liveContents(this.active())?.navigationHistory;
     if (!history?.canGoForward()) return false;
     history.goForward();
+    return true;
+  }
+
+  openHistoryEntryInNewTab(direction: 'back' | 'forward'): boolean {
+    const history = liveContents(this.active())?.navigationHistory;
+    if (!history) return false;
+    const index = history.getActiveIndex() + (direction === 'back' ? -1 : 1);
+    if (index < 0 || index >= history.length()) return false;
+    const entry = history.getEntryAtIndex(index);
+    if (!entry?.url) return false;
+    this.open(entry.url);
     return true;
   }
 

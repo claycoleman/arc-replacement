@@ -19,7 +19,6 @@
     label: t(DISCARD_LABELS[minutes]),
   }));
   const ARCHIVE_LABELS: Record<(typeof AUTO_ARCHIVE_HOURS)[number], MessageKey> = {
-    0: 'settings.off',
     12: 'settings.hours12',
     24: 'settings.hours24',
     168: 'settings.days7',

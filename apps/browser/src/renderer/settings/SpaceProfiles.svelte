@@ -2,6 +2,7 @@
   import type { SettingsValues, SettingsView } from '../../shared/types';
   import { t } from '../../shared/i18n';
   import { ACCENT_COLORS, accentHex, type AccentColorId } from '../../shared/accent';
+  import { AUTO_ARCHIVE_HOURS } from '../../shared/types';
   import { DEFAULT_SPACE_ID, type SpaceView } from '../../shared/workspaces';
   import AccentPicker from '../ui/AccentPicker.svelte';
   import Button from '../ui/Button.svelte';
@@ -38,6 +39,29 @@
   const colorOf = (space: SpaceView) => space.theme?.colors[0] ?? accentHex(settings.values.accentColor);
   const colorId = (space: SpaceView): AccentColorId =>
     ACCENT_COLORS.find(({ hex }) => hex === colorOf(space))?.id ?? settings.values.accentColor;
+
+  const archiveOptions = AUTO_ARCHIVE_HOURS.map((hours) => ({
+    value: hours,
+    label:
+      hours === 12
+        ? t('settings.hours12')
+        : hours === 24
+          ? t('settings.hours24')
+          : hours === 168
+            ? t('settings.days7')
+            : t('settings.days30'),
+  }));
+  const archiveKey = (space: SpaceView) => space.profile ?? 'default';
+  const archiveHours = (space: SpaceView) =>
+    settings.values.autoArchiveHoursByProfile[archiveKey(space)] ?? settings.values.autoArchiveHours;
+  function setArchiveHours(space: SpaceView, hours: number): void {
+    void update({
+      autoArchiveHoursByProfile: {
+        ...settings.values.autoArchiveHoursByProfile,
+        [archiveKey(space)]: hours,
+      },
+    });
+  }
 
   // Spaces that share one data profile share cookies and sign-ins, like linked profiles.
   const shareOf = (id: string) => settings.spaceShares.find((share) => share.spaceIds.includes(id));
@@ -173,6 +197,15 @@
       onchange={(value) => share(edited.id, value)}
     />
   </div>
+  <SettingRow title={t('settings.autoArchiveTabs')} hint={t('settings.autoArchiveTabsHint')}>
+    <Select
+      controlled
+      aria-label={t('settings.autoArchiveTabs')}
+      options={archiveOptions}
+      value={archiveHours(edited)}
+      onchange={(hours) => setArchiveHours(edited, hours)}
+    />
+  </SettingRow>
   {@render dataRow('lock', '#0a84ff', t('profiles.dataPrivacy'), 'privacy')}
   {@render dataRow('key', '#30b350', t('profiles.dataPasswords'), 'passwords')}
   {@render dataRow('card', '#e0a800', t('profiles.dataCards'), 'passwords')}

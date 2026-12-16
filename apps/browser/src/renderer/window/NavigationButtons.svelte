@@ -6,6 +6,20 @@
   let { tab }: { tab: TabSnapshot | null } = $props();
 
   const send = window.archway.send;
+
+  function historyClick(event: MouseEvent, direction: 'back' | 'forward'): void {
+    send({ type: direction === 'back' ? 'go-back' : 'go-forward', newTab: event.metaKey || event.ctrlKey });
+  }
+
+  function historyAuxClick(event: MouseEvent, direction: 'back' | 'forward'): void {
+    if (event.button !== 1) return;
+    event.preventDefault();
+    send({ type: direction === 'back' ? 'go-back' : 'go-forward', newTab: true });
+  }
+
+  function reloadClick(event: MouseEvent): void {
+    send({ type: 'reload', duplicate: event.metaKey || event.ctrlKey });
+  }
 </script>
 
 <IconButton
@@ -14,7 +28,8 @@
   icon="nav-back"
   label={t('toolbar.back')}
   disabled={!tab?.canGoBack}
-  onclick={() => send({ type: 'go-back' })}
+  onclick={(event) => historyClick(event, 'back')}
+  onauxclick={(event) => historyAuxClick(event, 'back')}
 />
 <IconButton
   size="lg"
@@ -22,7 +37,8 @@
   icon="nav-forward"
   label={t('toolbar.forward')}
   disabled={!tab?.canGoForward}
-  onclick={() => send({ type: 'go-forward' })}
+  onclick={(event) => historyClick(event, 'forward')}
+  onauxclick={(event) => historyAuxClick(event, 'forward')}
 />
 {#if tab?.loading}
   <IconButton
@@ -40,6 +56,6 @@
     icon="nav-reload"
     label={t('toolbar.reload')}
     title={t('toolbar.reloadTitle')}
-    onclick={() => send({ type: 'reload' })}
+    onclick={reloadClick}
   />
 {/if}

@@ -8,6 +8,7 @@ const HOUR = 3_600_000;
 const idle = {
   active: false,
   pinned: false,
+  grouped: false,
   private: false,
   loading: false,
   playing: false,
@@ -24,8 +25,8 @@ test('a tab is archived once it has been untouched for the chosen time', () => {
   assert.equal(shouldArchive({ ...idle, inactiveSince: 10 * HOUR }, 34 * HOUR, 24), true);
 });
 
-test('archiving can be turned off', () => {
-  assert.equal(shouldArchive(idle, 1000 * HOUR, 0), false);
+test('zero is not an offered archive duration', () => {
+  assert.equal(isAutoArchiveHours(0), false);
 });
 
 test('tabs the user still relies on are never archived', () => {
@@ -33,6 +34,7 @@ test('tabs the user still relies on are never archived', () => {
   for (const keep of [
     'active',
     'pinned',
+    'grouped',
     'private',
     'loading',
     'playing',
@@ -46,7 +48,7 @@ test('tabs the user still relies on are never archived', () => {
 });
 
 test('only the offered durations are accepted', () => {
-  for (const hours of [0, 12, 24, 168, 720]) assert.equal(isAutoArchiveHours(hours), true);
+  for (const hours of [12, 24, 168, 720]) assert.equal(isAutoArchiveHours(hours), true);
   assert.equal(isAutoArchiveHours(48), false);
   assert.equal(isAutoArchiveHours('24'), false);
 });

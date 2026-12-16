@@ -70,9 +70,9 @@ export type UiAction =
   | { type: 'split-into'; id: TabId; target: TabId }
   | { type: 'navigate'; input: string }
   | { type: 'go-home' }
-  | { type: 'go-back' }
-  | { type: 'go-forward' }
-  | { type: 'reload' }
+  | { type: 'go-back'; newTab?: boolean }
+  | { type: 'go-forward'; newTab?: boolean }
+  | { type: 'reload'; duplicate?: boolean }
   | { type: 'resize-devtools'; position: number }
   | { type: 'resize-split'; index: number; x: number; y?: number }
   | { type: 'open-dev-menu' }
@@ -101,6 +101,7 @@ export type UiAction =
   | { type: 'window-control'; control: 'close' | 'exit-full-screen' | 'minimize' | 'toggle-maximize' }
   | { type: 'open-address' }
   | { type: 'open-profile-menu' }
+  | { type: 'open-create-menu'; anchor: AnchorRect }
   | { type: 'open-sidebar-menu'; kind: SidebarMenuKind; anchor: AnchorRect; footer?: AnchorRect }
   | { type: 'set-sidebar-footer-items'; items: SidebarFooterItem[] }
   | { type: 'install-update' }

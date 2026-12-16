@@ -1768,6 +1768,7 @@ export const zh = {
   'settings.stripTrackingOnCopyHint': '复制页面地址时删除utm_*、fbclid、gclid和类似参数。',
   'sidebarMenu.footerTools': '侧边栏快捷方式',
   'sidebarMenu.chats': '聊天',
+  'sidebarMenu.create': '旺建空间或文件夹',
   'sidebarMenu.more': '标签页、历史记录及更多',
   'sidebarMenu.search': '搜索',
   'sidebarMenu.openTabs': '打开标签页',

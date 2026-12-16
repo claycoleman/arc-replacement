@@ -5,7 +5,7 @@ import type { SearchEngineId, TabId } from './tab-types.js';
 
 export interface CommandBarOpen {
   placeholder: string;
-  mode: 'navigate' | 'new-tab' | 'edit-pinned' | 'sidebar-menu';
+  mode: 'navigate' | 'new-tab' | 'edit-current' | 'edit-pinned' | 'sidebar-menu';
   value?: string;
   engines: { id: SearchEngineId; label: string }[];
   material: WindowMaterial;

@@ -371,3 +371,14 @@ test('split orientation toggles and survives a session restore', () => {
   assert.deepEqual(restored.splitOf('a'), ['a', 'b']);
   assert.equal(restored.splitOrientation('a'), 'rows');
 });
+
+test('moving one split member moves the split as one sidebar unit', () => {
+  const manager = fixture(['a', 'b', 'c', 'd']);
+  manager.split(['a', 'b']);
+  manager.moveRow('a', 'd', true);
+  assert.deepEqual(
+    manager.tabs.map((tab) => tab.id),
+    ['c', 'd', 'a', 'b'],
+  );
+  assert.deepEqual(manager.splitOf('a'), ['a', 'b']);
+});

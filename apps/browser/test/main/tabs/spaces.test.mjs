@@ -5,7 +5,7 @@ import tabs from '../../../dist/main/tabs/tabs.js';
 
 const { TabManager } = tabs;
 
-function fixture({ spaces = ['work', 'home'], seeds = {}, routeSpace } = {}) {
+function fixture({ spaces = ['work', 'home'], seeds = {}, routeSpace, autoArchiveHours } = {}) {
   const known = [...spaces];
   const closed = [];
   const manager = new TabManager({
@@ -17,6 +17,7 @@ function fixture({ spaces = ['work', 'home'], seeds = {}, routeSpace } = {}) {
     closed,
     spaceIds: () => known,
     routeSpace,
+    autoArchiveHours,
     spaceSeed: (id) => seeds[id] ?? null,
   });
   manager.showVisible = function () {
@@ -433,4 +434,17 @@ test('the recent switcher moves only its highlight until Ctrl is released', () =
   const highlighted = m.state().tabSwitcher.activeTabId;
   assert.equal(m.finishRecentCycle(), true);
   assert.equal(m.activeTabId, highlighted);
+});
+
+test('auto-archive timing can differ by profile', () => {
+  const { manager: m } = fixture({ autoArchiveHours: (space) => (space === 'work' ? 720 : 24) });
+  populate(m, [
+    { id: 'active', url: 'https://active.example/' },
+    { id: 'today', url: 'https://today.example/' },
+    { id: 'work', url: 'https://work.example/', space: 'work' },
+  ]);
+  for (const tab of m.tabs) tab.inactiveSince = 0;
+  assert.equal(m.archiveInactive(25 * 3_600_000, 24), 1);
+  assert.ok(m.find('work'));
+  assert.equal(m.find('today'), undefined);
 });

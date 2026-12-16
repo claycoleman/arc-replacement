@@ -43,7 +43,7 @@ export function installAppMenu(host: AppMenuHost): void {
     buildMenu(
       {
         newTab: inWindow((window) => window.toggleNewTabCommand()),
-        newWindow: () => host.openWindow({ from: from() }),
+        newWindow: () => host.openWindow({ from: from(), fullScreen: current()?.window.isFullScreen() }),
         newBlankWindow: () => host.openWindow({ blank: true, from: from() }),
         newPrivateWindow: () => host.openWindow({ isPrivate: true, from: from() }),
         newDeveloperWindow: () => host.openWindow({ developer: true, from: from() }),

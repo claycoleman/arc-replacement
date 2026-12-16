@@ -303,3 +303,16 @@ test('a sidebar import picks up adjacent Arc link routing and the Little Arc def
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('Arc sidebar imports are discovered in the Windows package data folder', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'archway-arc-win-'));
+  try {
+    const root = 'AppData/Local/Packages/TheBrowserCompany.Arc_ttt1ap7aakyb4/LocalCache/Local/Arc/User Data';
+    const file = path.join(dir, path.dirname(root), 'StorableSidebar.json');
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, '{}');
+    assert.deepEqual(arcSidebarSources(importPlace('win32', dir)), [{ label: 'Arc — Kenar çubuğu', file }]);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});

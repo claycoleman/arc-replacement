@@ -252,14 +252,17 @@ const HANDLERS: ActionHandlers = {
   'go-home': (w) => {
     w.owner.goHome();
   },
-  'go-back': (w) => {
-    w.goInHistory('back');
+  'go-back': (w, action) => {
+    if (action.newTab) w.tabs.openHistoryEntryInNewTab('back');
+    else w.goInHistory('back');
   },
-  'go-forward': (w) => {
-    w.goInHistory('forward');
+  'go-forward': (w, action) => {
+    if (action.newTab) w.tabs.openHistoryEntryInNewTab('forward');
+    else w.goInHistory('forward');
   },
-  reload: (w) => {
-    w.tabs.reload();
+  reload: (w, action) => {
+    if (action.duplicate && w.tabs.activeTabId) w.tabs.duplicate(w.tabs.activeTabId);
+    else w.tabs.reload();
   },
   'resize-split': (w, action) => {
     w.tabs.resizeSplit(action.index, action.x, action.y);
@@ -337,6 +340,12 @@ const HANDLERS: ActionHandlers = {
   },
   'open-address': (w) => {
     w.owner.openAddress();
+  },
+  'open-create-menu': (w) => {
+    w.popup([
+      { label: t('spaces.add'), click: () => w.owner.runDevCommand('new-space') },
+      { label: t('window.newFolder'), click: () => w.owner.runDevCommand('new-folder') },
+    ]);
   },
   'open-sidebar-menu': (w, action) => {
     if (['tabs', 'chats', 'spaces', 'downloads'].includes(action.kind))

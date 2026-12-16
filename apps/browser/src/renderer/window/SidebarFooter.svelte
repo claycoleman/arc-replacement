@@ -164,6 +164,15 @@
     </div>
   {/if}
   <button
+    type="button"
+    class="footer-button more-button"
+    aria-label={t('sidebarMenu.create')}
+    title={t('sidebarMenu.create')}
+    onclick={(event) => send({ type: 'open-create-menu', anchor: anchorRect(event.currentTarget) })}
+  >
+    <Icon name="plus" size={16} />
+  </button>
+  <button
     bind:this={moreButton}
     type="button"
     class="footer-button more-button"

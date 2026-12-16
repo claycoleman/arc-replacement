@@ -54,6 +54,7 @@ export interface LinkPeekHost {
   upgradeHttp: (url: string) => string | null;
   onPromote: (page: PeekedPage, split: boolean, chooseSpace?: boolean) => WindowOpener;
   onClosed: () => void;
+  onDismissed?: (page: { url: string; title: string; isPrivate: boolean; developer?: boolean }) => void;
 }
 
 interface OpenPeek {
@@ -137,9 +138,19 @@ export class LinkPeek {
     this.finishClosing?.();
     const current = this.current;
     if (!current) return;
+    const contents = liveContents(current.page);
+    const dismissed = {
+      url: contents?.getURL() || current.url,
+      title: contents?.getTitle() || current.title || current.url,
+      isPrivate: current.isPrivate,
+      developer: current.developer,
+    };
     this.release(current);
     for (const view of [current.page, current.overlay]) liveContents(view)?.close();
-    if (notify) this.host.onClosed();
+    if (notify) {
+      this.host.onDismissed?.(dismissed);
+      this.host.onClosed();
+    }
   }
 
   // The card shrinks back to the link, so the overlay outlives the page for the length of that animation.
@@ -150,6 +161,13 @@ export class LinkPeek {
       return;
     }
     this.send(current, true);
+    const pageContents = liveContents(current.page);
+    const dismissed = {
+      url: pageContents?.getURL() || current.url,
+      title: pageContents?.getTitle() || current.title || current.url,
+      isPrivate: current.isPrivate,
+      developer: current.developer,
+    };
     this.current = null;
     current.dispose();
     const { window } = this.host;
@@ -168,6 +186,7 @@ export class LinkPeek {
     webContents.on('ipc-message', (_event, channel, action: PeekAction) => {
       if (channel === PeekChannel.action && action === 'closed') finish();
     });
+    this.host.onDismissed?.(dismissed);
     this.host.onClosed();
   }
 
@@ -290,6 +309,11 @@ export class LinkPeek {
     onPage('before-input-event', (event, input) => {
       if (input.type !== 'keyDown') return;
       const modifier = process.platform === 'darwin' ? input.meta : input.control;
+      if (modifier && input.key.toLowerCase() === 'w') {
+        event.preventDefault();
+        this.dismiss();
+        return;
+      }
       if (modifier && input.key.toLowerCase() === 'o') {
         event.preventDefault();
         if (input.alt) this.promote(false, true);
