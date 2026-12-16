@@ -55,3 +55,39 @@ test('rules are normalised and invalid entries are dropped', () => {
     ],
   );
 });
+
+test('exact rules match one URL rather than its site or subdomains', () => {
+  const list = sanitizeSpaceRules([
+    { host: 'github.com/acme/dashboard?tab=one', path: '', space: 'home', match: 'exact' },
+    rule('github.com', '', 'work'),
+  ]);
+  assert.equal(spaceForUrl(list, 'https://github.com/acme/dashboard?tab=one', spaces), 'home');
+  assert.equal(spaceForUrl(list, 'http://github.com/acme/dashboard?tab=one', spaces), 'home');
+  assert.equal(spaceForUrl(list, 'https://github.com/acme/dashboard?tab=two', spaces), 'work');
+  assert.equal(spaceForUrl(list, 'https://gist.github.com/acme/dashboard?tab=one', spaces), 'work');
+});
+
+test('contains rules match URL text and the longer more specific rule wins', () => {
+  const list = [
+    { host: 'github.com', path: '', space: 'work', match: 'contains' },
+    { host: 'github.com/acme', path: '', space: 'home', match: 'contains' },
+  ];
+  assert.equal(spaceForUrl(list, 'https://github.com/acme/repo', spaces), 'home');
+  assert.equal(spaceForUrl(list, 'https://github.com/other', spaces), 'work');
+  assert.equal(spaceForUrl(list, 'https://mirror.test/https://github.com/acme/repo', spaces), 'home');
+});
+
+test('exact and contains rules are normalized and invalid entries are dropped', () => {
+  assert.deepEqual(
+    sanitizeSpaceRules([
+      { host: 'https://EXAMPLE.com/a///?x=1#top', space: 'work', match: 'exact' },
+      { host: 'GitHub.com/Acme', space: 'home', match: 'contains' },
+      { host: 'has spaces', space: 'work', match: 'contains' },
+      { host: 'file:///etc/passwd', space: 'work', match: 'exact' },
+    ]),
+    [
+      { host: 'example.com', path: '/a///?x=1#top', space: 'work', match: 'exact' },
+      { host: 'github.com/acme', path: '', space: 'home', match: 'contains' },
+    ],
+  );
+});
