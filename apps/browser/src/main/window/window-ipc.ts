@@ -22,7 +22,7 @@ export function registerWindowIpc(ipc: IpcRegistrar, { windows, accent }: Window
     IpcChannel.getState,
     (event) =>
       (
-        senderWindow(windows, event) ?? windows.find((window) => window.switcher.webContents === event.sender)
+        senderWindow(windows, event) ?? windows.find((window) => window.switcher?.webContents === event.sender)
       )?.state() ?? null,
   );
   ipc.handle(IpcChannel.sidebarPeekHeld, (event) => uiSenderWindow(windows, event)?.holdsSidebarPeek() ?? false);

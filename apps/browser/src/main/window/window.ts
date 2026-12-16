@@ -42,6 +42,7 @@ import {
 } from '../../shared/types.js';
 import { type AgentElementRef, type AgentProviderId } from '../../shared/agent.js';
 import { modeFlags } from '../../shared/tab-modes.js';
+import { slotRect } from '../../shared/split-layout.js';
 import { type BookmarkStore } from '../library/bookmarks.js';
 import { storageDomain } from '../privacy/site-storage.js';
 import type { BookmarksPanelView } from '../../shared/bookmarks-panel.js';
@@ -326,6 +327,8 @@ export class ArchwayWindow {
   readonly switcher: WebContentsView;
   private switcherShown = false;
   private sidebarResize: { view: WebContentsView; startX: number; width: number } | null = null;
+  private splitControl: WebContentsView | null = null;
+  private splitControlShown = false;
   readonly uiContents: Electron.WebContents;
   readonly floatingChat: FloatingChat;
   private readonly commandHost: CommandBarHost;
@@ -933,6 +936,7 @@ export class ArchwayWindow {
         this.window.contentView.removeChildView(this.switcher);
         this.switcherShown = false;
       }
+      this.syncSplitControl();
     });
   };
 
@@ -1119,7 +1123,13 @@ export class ArchwayWindow {
   }
 
   ownsAgentPanel(contents: Electron.WebContents): boolean {
-    return contents === this.uiContents || this.floatingChat.owns(contents);
+    return (
+      contents === this.uiContents ||
+      contents === this.switcher?.webContents ||
+      contents === this.sidebarResize?.view.webContents ||
+      contents === this.splitControl?.webContents ||
+      this.floatingChat.owns(contents)
+    );
   }
 
   private placeFloatingChat(): void {
@@ -3111,8 +3121,63 @@ export class ArchwayWindow {
     this.findBar.relayout(this.window);
     this.peek.relayout();
     this.agentControl.layout();
+    this.syncSplitControl();
     this.placeTabSwitcher();
     return radius;
+  }
+
+  private ensureSplitControl(): WebContentsView {
+    if (this.splitControl && !this.splitControl.webContents.isDestroyed()) return this.splitControl;
+    const view = new WebContentsView({
+      webPreferences: {
+        preload: preloadPath('preload'),
+        sandbox: true,
+        contextIsolation: true,
+        nodeIntegration: false,
+        focusOnNavigation: false,
+      },
+    });
+    view.setBackgroundColor('#00000000');
+    view.webContents.on('will-navigate', (event) => event.preventDefault());
+    view.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+    this.splitControl = view;
+    void loadRenderer(view.webContents, rendererPath('split-control.html'), { lang: getLocale() });
+    return view;
+  }
+
+  private syncSplitControl(): void {
+    if (this.window.isDestroyed()) return;
+    const state = this.state();
+    const groupIndex =
+      state.splitGroups?.findIndex((group) => state.activeTabId && group.includes(state.activeTabId)) ?? -1;
+    const group = groupIndex >= 0 ? state.splitGroups?.[groupIndex] : undefined;
+    const toolbarHidden = state.addressInSidebar === true && !state.panelCollapsed;
+    const memberIndex = group && state.activeTabId ? group.indexOf(state.activeTabId) : -1;
+    if (!toolbarHidden || state.pageFullScreen || !group || group.length < 2 || memberIndex < 0) {
+      if (this.splitControlShown && this.splitControl) {
+        this.window.contentView.removeChildView(this.splitControl);
+        this.splitControlShown = false;
+      }
+      return;
+    }
+    const slot = slotRect(this.pageArea, {
+      index: memberIndex,
+      count: group.length,
+      weights: state.splitWeights?.[groupIndex] ?? undefined,
+      orientation: state.splitOrientations?.[groupIndex] ?? 'columns',
+    });
+    const view = this.ensureSplitControl();
+    view.setBounds({
+      x: Math.round(slot.x + slot.width / 2 - 17),
+      y: Math.round(slot.y + 8),
+      width: 34,
+      height: 34,
+    });
+    if (!this.splitControlShown) {
+      this.window.contentView.addChildView(view);
+      this.splitControlShown = true;
+    }
+    raiseToTop(this.window, view);
   }
 
   beginSidebarResize(x: number): void {

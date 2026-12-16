@@ -54,6 +54,7 @@ export default defineConfig({
         peek: page('peek.html'),
         switcher: page('switcher.html'),
         resize: page('resize.html'),
+        'split-control': page('split-control.html'),
       },
     },
   },
