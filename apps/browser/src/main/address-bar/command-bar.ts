@@ -31,7 +31,9 @@ export interface CommandBarHost {
   onSwitchTab: (id: TabId) => void;
   onSwitchSpace: (id: string) => void;
   onMoveTabSpace: (id: string) => void;
+  onOpenFolder: (name: string) => void;
   onRunCommand: (id: DevCommandId) => void;
+  onDeleteHistory: (url: string) => void;
   onSidebarMenu: (action: SidebarMenuAction) => void;
   onDragDownload: (id: string, contents: WebContents) => void;
 }
@@ -196,6 +198,10 @@ export class CommandBar {
       this.parkForDrag();
       return host.onDragDownload(dragged.id, event.sender);
     }
+    if (action.type === 'delete-history') {
+      host.onDeleteHistory(action.url);
+      return;
+    }
     const menuAction = sidebarMenuAction(action, menu);
     // Zoom steps keep the menu open so the shown level can be changed again.
     if (menuAction?.type === 'sidebar-command' && isZoomCommand(menuAction.command))
@@ -210,6 +216,8 @@ export class CommandBar {
       host.onSwitchSpace(action.id);
     } else if (action.type === 'move-tab-space' && typeof action.id === 'string') {
       host.onMoveTabSpace(action.id);
+    } else if (action.type === 'open-folder' && typeof action.name === 'string') {
+      host.onOpenFolder(action.name);
     } else if (action.type === 'run-command' && isDevCommandId(action.id)) {
       host.onRunCommand(action.id);
     } else if (action.type === 'submit' && typeof action.input === 'string' && action.input.trim() !== '') {

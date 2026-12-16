@@ -16,6 +16,7 @@
     history: 'history',
     command: 'gauge',
     space: 'profile',
+    folder: 'folder',
     answer: 'calculator',
     extension: 'extensions',
   } as const;
@@ -61,6 +62,7 @@
       finish({ type: 'dismiss' });
     } else if (suggestion.commandId) finish({ type: 'run-command', id: suggestion.commandId });
     else if (suggestion.moveToSpaceId) finish({ type: 'move-tab-space', id: suggestion.moveToSpaceId });
+    else if (suggestion.folderName) finish({ type: 'open-folder', name: suggestion.folderName });
     else if (suggestion.spaceId) finish({ type: 'switch-space', id: suggestion.spaceId });
     else if (suggestion.tabId) finish({ type: 'switch-tab', id: suggestion.tabId });
     else finish({ type: 'submit', input: suggestion.url });
@@ -68,6 +70,7 @@
 
   function detail(suggestion: AddressSuggestion): string {
     if (suggestion.kind === 'space') return t('commandBar.space');
+    if (suggestion.kind === 'folder') return t('commandBar.folder');
     if (suggestion.kind === 'command' || suggestion.kind === 'answer' || suggestion.kind === 'extension')
       return suggestion.hint ?? '';
     return suggestion.kind === 'tab' ? t('commandBar.switchToTab') : displayHost(suggestion.url);
@@ -188,6 +191,17 @@
       value = '';
       typed = '';
       suggestions = [];
+      selected = -1;
+    } else if (
+      event.key === 'Backspace' &&
+      event.shiftKey &&
+      selected >= 0 &&
+      suggestions[selected]?.kind === 'history'
+    ) {
+      event.preventDefault();
+      const removed = suggestions[selected];
+      window.archwayCommand.send({ type: 'delete-history', url: removed.url });
+      suggestions = suggestions.filter((_, index) => index !== selected);
       selected = -1;
     } else if (event.key === 'Backspace' && engine && value === '') {
       engine = null;

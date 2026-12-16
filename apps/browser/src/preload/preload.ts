@@ -81,6 +81,7 @@ const api: ArchwayApi = {
     ipcRenderer.invoke(channel.agentChatCancelQueued, id, messageId) as Promise<void>,
   onAgentChat: (listener) => subscribe<string>(channel.agentChatUpdate, listener),
   onPagePress: (listener) => subscribe<void>(channel.pagePress, listener),
+  onFocusSidebar: (listener) => subscribe<void>(channel.focusSidebar, listener),
   onAddLiveFolder: (listener) =>
     subscribe<unknown>(channel.addLiveFolder, (kind) => listener(isLiveFolderKind(kind) ? kind : undefined)),
   onTabsOrganized: (listener) => subscribe(channel.tabsOrganized, listener),

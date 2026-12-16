@@ -400,6 +400,10 @@ export class ArchwayWindow {
       window: this.window,
       onSubmit: (input, mode, engine) => {
         this.preconnector.cancel();
+        if (mode === 'edit-pinned') {
+          this.updatePinnedTarget(input);
+          return;
+        }
         if (!engine && !this.isPrivate && app.extensionBridge.omniboxSubmit(input, mode === 'new-tab')) return;
         if (engine) {
           this.openInput(input, resolveSearchEngine(engine, null), mode === 'new-tab');
@@ -435,6 +439,7 @@ export class ArchwayWindow {
           ...matchBrowserActions(input),
           ...suggest(input, {
             spaces: this.state().spaces,
+            folders: this.tabs.groupView(),
             tabs: this.tabs.suggestionTabs(),
             bookmarks: app.bookmarks.suggestions(),
             history: this.tabs.activeIsPrivate ? EMPTY_HISTORY_INDEX : app.history.index(),
@@ -452,7 +457,9 @@ export class ArchwayWindow {
       onMoveTabSpace: (id) => {
         if (this.tabs.activeTabId) this.tabs.moveToSpace(this.tabs.activeTabId, id);
       },
+      onOpenFolder: (name) => this.tabs.openGroup(name),
       onRunCommand: (id) => this.runDevCommand(id),
+      onDeleteHistory: (url) => app.history.removeUrl(url),
       onDragDownload: (id, contents) => app.runDownloadsCommand('drag', new URLSearchParams({ id }), contents),
       onSidebarMenu: (action) => {
         if (action.type === 'switch-tab') this.tabs.activate(action.id);
@@ -868,6 +875,13 @@ export class ArchwayWindow {
     this.window.setTitle(
       `${this.webApp ? `${this.webApp.name} · ${new URL(this.webApp.startUrl).host}` : this.isDeveloper ? t('window.titleDeveloper') : this.isPrivate ? t('window.titlePrivate') : 'Archway'} · ${this.app.persistentProfiles.currentName()}`,
     );
+  }
+
+  focusSidebar(): void {
+    if (this.app.settings.get().panelCollapsed) this.app.updateSettings({ panelCollapsed: false });
+    if (this.uiContents.isDestroyed()) return;
+    this.uiContents.focus();
+    this.uiContents.send(IpcChannel.focusSidebar);
   }
 
   state(): BrowserState {
@@ -1672,6 +1686,13 @@ export class ArchwayWindow {
     this.openCommandBar('new-tab', '');
   }
 
+  openPinnedEditor(id: TabId): void {
+    const tab = this.tabs.snapshotFor(id);
+    if (!tab?.pinnedUrl) return;
+    this.tabs.activate(id);
+    this.openCommandBar('edit-pinned', tab.pinnedUrl);
+  }
+
   toggleNewTabCommand(): void {
     if (this.commandBar.isOpenIn(this.window)) this.dismissCommandBar();
     else this.openNewTabCommand();
@@ -1687,7 +1708,7 @@ export class ArchwayWindow {
     if (!this.tabs.focusActive()) this.uiContents.focus();
   }
 
-  private openCommandBar(mode: 'navigate' | 'new-tab', value: string): void {
+  private openCommandBar(mode: 'navigate' | 'new-tab' | 'edit-pinned', value: string): void {
     this.preconnector.opened(this.app.searchEngine());
     this.commandBar.open(this.commandHost, {
       placeholder: this.app.searchEngine().placeholder,
@@ -1855,6 +1876,9 @@ export class ArchwayWindow {
       case 'toggle-pinned-section':
         this.app.updateSettings({ pinnedCollapsed: !this.app.settings.get().pinnedCollapsed });
         break;
+      case 'edit-pinned-url':
+        if (tabs.activeTabId) this.openPinnedEditor(tabs.activeTabId);
+        break;
       case 'reset-tab':
         if (tabs.activeTabId) tabs.resetPinned(tabs.activeTabId);
         break;
@@ -2009,6 +2033,17 @@ export class ArchwayWindow {
   goHome(): void {
     const { startupBehavior, startupUrls } = this.app.settings.get();
     this.tabs.navigate(startupPages(startupBehavior, startupUrls, false)[0] ?? NEW_TAB_URL);
+  }
+
+  private updatePinnedTarget(input: string): void {
+    const id = this.tabs.activeTabId;
+    const text = input.trim();
+    if (!id || text === '') return;
+    const explicit = /^https?:\/\/\S+$/i.test(text);
+    const hostLike = !/\s/.test(text) && (/\./.test(text) || /^localhost(:\d+)?(\/|$)/i.test(text));
+    if (!explicit && !hostLike) return;
+    const url = resolveInput(text, this.app.searchEngine());
+    this.tabs.setPinnedUrl(id, url);
   }
 
   private openInput(input: string, engine: SearchEngine | null = null, newTab = false): void {
@@ -2496,6 +2531,7 @@ export class ArchwayWindow {
         tabs.isShown(id),
         {
           togglePin: () => tabs.togglePin(id),
+          editPinned: () => this.openPinnedEditor(id),
           toggleFavorite: () => this.toggleFavorite(tab.url, tab.title, tab.faviconUrl),
           toggleMute: () => tabs.toggleMute(id),
           discard: () => tabs.discard(id),

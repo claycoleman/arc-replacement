@@ -1,4 +1,11 @@
-import { ARCHIVE_URL, HISTORY_URL, INTERNAL_SCHEME, NEW_TAB_URL, type CommandPage } from '../../shared/types.js';
+import {
+  ARCHIVE_URL,
+  HISTORY_URL,
+  INTERNAL_SCHEME,
+  LIBRARY_URL,
+  NEW_TAB_URL,
+  type CommandPage,
+} from '../../shared/types.js';
 import { PROCEED_URL } from '../privacy/certificates.js';
 import { PROCEED_HTTP_URL } from '../privacy/https-only.js';
 import { PROCEED_THREAT_URL } from '../privacy/threat-guard.js';
@@ -25,6 +32,8 @@ export type InternalNavigation =
   | { type: 'history-delete'; id: string }
   | { type: 'history-clear' }
   | { type: 'archive-restore'; id: string }
+  | { type: 'library-media'; id: string }
+  | { type: 'library-space'; id: string }
   | { type: 'new-tab-search'; query: string; engine?: SearchEngineId }
   | { type: 'new-tab-repo'; action: RepoPromptAction }
   | { type: 'new-tab-update'; action: UpdateCardAction }
@@ -56,6 +65,8 @@ export function internalNavigation(url: string): InternalNavigation | null {
   if (url.startsWith(`${HISTORY_URL}delete?`)) return { type: 'history-delete', id: param(url, 'id') };
   if (url === `${HISTORY_URL}clear`) return { type: 'history-clear' };
   if (url.startsWith(`${ARCHIVE_URL}restore?`)) return { type: 'archive-restore', id: param(url, 'id') };
+  if (url.startsWith(`${LIBRARY_URL}media?`)) return { type: 'library-media', id: param(url, 'id') };
+  if (url.startsWith(`${LIBRARY_URL}space?`)) return { type: 'library-space', id: param(url, 'id') };
   if (url === NEW_TAB_SEARCH_URL || url.startsWith(`${NEW_TAB_SEARCH_URL}?`)) {
     const engine = SEARCH_ENGINES.find(({ id }) => id === param(url, 'engine'))?.id;
     return engine
@@ -86,12 +97,18 @@ export function isAllowedFrom(navigation: InternalNavigation, currentUrl: string
     case 'proceed-certificate':
       return true;
     case 'page-command':
-      return currentUrl.startsWith(`${INTERNAL_SCHEME}://${navigation.page}/`);
+      return (
+        currentUrl.startsWith(`${INTERNAL_SCHEME}://${navigation.page}/`) ||
+        (navigation.page === 'downloads' && currentUrl.startsWith(LIBRARY_URL))
+      );
     case 'history-delete':
     case 'history-clear':
       return currentUrl.startsWith(HISTORY_URL);
     case 'archive-restore':
-      return currentUrl.startsWith(ARCHIVE_URL);
+      return currentUrl.startsWith(ARCHIVE_URL) || currentUrl.startsWith(LIBRARY_URL);
+    case 'library-media':
+    case 'library-space':
+      return currentUrl.startsWith(LIBRARY_URL);
     case 'new-tab-search':
     case 'new-tab-repo':
     case 'new-tab-update':

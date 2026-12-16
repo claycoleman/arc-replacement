@@ -166,6 +166,7 @@ export const IpcChannel = {
   agentChatShowBackground: 'archway:agent-chat-show-background',
   agentChatDismissBackground: 'archway:agent-chat-dismiss-background',
   pagePress: 'archway:page-press',
+  focusSidebar: 'archway:focus-sidebar',
   addLiveFolder: 'archway:add-live-folder',
   tabsOrganized: 'archway:tabs-organized',
   agentChatOpenBackground: 'archway:agent-chat-open-background',
@@ -240,6 +241,7 @@ export interface ArchwayApi extends VisualComparisonApi, ResponsiveScanApi {
   cancelQueuedAgentChat(sessionId: string, messageId: string): Promise<void>;
   onAgentChat(listener: (serializedSnapshot: string) => void): () => void;
   onPagePress(listener: () => void): () => void;
+  onFocusSidebar(listener: () => void): () => void;
   onAddLiveFolder(listener: (kind: import('./live-folders').LiveFolderKind | undefined) => void): () => void;
   onTabsOrganized(listener: (motion: import('./tab-organize').OrganizeMotion) => void): () => void;
 }

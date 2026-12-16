@@ -5,7 +5,7 @@ import type { SearchEngineId, TabId } from './tab-types.js';
 
 export interface CommandBarOpen {
   placeholder: string;
-  mode: 'navigate' | 'new-tab' | 'sidebar-menu';
+  mode: 'navigate' | 'new-tab' | 'edit-pinned' | 'sidebar-menu';
   value?: string;
   engines: { id: SearchEngineId; label: string }[];
   material: WindowMaterial;
@@ -71,12 +71,13 @@ interface SidebarMenuLink {
   faviconUrl: string | null;
 }
 export interface AddressSuggestion {
-  kind: 'tab' | 'bookmark' | 'history' | 'command' | 'answer' | 'extension' | 'space';
+  kind: 'tab' | 'bookmark' | 'history' | 'command' | 'answer' | 'extension' | 'space' | 'folder';
   title: string;
   url: string;
   tabId?: TabId;
   spaceId?: string;
   moveToSpaceId?: string;
+  folderName?: string;
   commandId?: DevCommandId;
   hint?: string;
   faviconUrl?: string;
@@ -91,11 +92,13 @@ export type CommandBarAction =
   | { type: 'submit'; input: string; engine?: SearchEngineId }
   | { type: 'switch-tab'; id: TabId }
   | { type: 'run-command'; id: DevCommandId }
+  | { type: 'delete-history'; url: string }
   | { type: 'dismiss' }
   | { type: 'input'; input: string }
   | { type: 'sidebar-command'; command: SidebarMenuCommand }
   | { type: 'switch-space'; id: string }
   | { type: 'move-tab-space'; id: string }
+  | { type: 'open-folder'; name: string }
   | { type: 'open-space-menu'; id: string }
   | { type: 'open-chat'; id: string }
   | { type: 'open-link'; url: string }

@@ -51,6 +51,7 @@ export interface HistoryIndex {
 interface SuggestionSources {
   tabs: readonly { id: string; title: string; url: string }[];
   spaces?: readonly { id: string; name: string }[];
+  folders?: readonly { name: string; count: number }[];
   bookmarks: readonly { title: string; url: string }[];
   history: HistoryIndex;
 }
@@ -63,6 +64,7 @@ const KIND_ORDER: Record<AddressSuggestion['kind'], number> = {
   command: 0,
   extension: 0,
   space: 1,
+  folder: 1,
   tab: 1,
   bookmark: 2,
   history: 3,
@@ -194,13 +196,28 @@ export function suggest(input: string, sources: SuggestionSources, limit = MAX_S
       });
   }
 
+  for (const folder of sources.folders ?? []) {
+    const score = matchScore(term, folder.name, folder.name);
+    if (score > 0)
+      rank({
+        kind: 'folder',
+        title: folder.name,
+        url: `folder:${folder.name}`,
+        folderName: folder.name,
+        score,
+        visits: 0,
+        lastVisit: 0,
+      });
+  }
+
   for (const candidate of byUrl.values()) rank(candidate);
 
   const { favicons } = sources.history;
-  return ranked.map(({ kind, title, url, tabId, spaceId, moveToSpaceId }) => {
+  return ranked.map(({ kind, title, url, tabId, spaceId, moveToSpaceId, folderName }) => {
     const suggestion: AddressSuggestion = tabId ? { kind, title, url, tabId } : { kind, title, url };
-    if (spaceId) suggestion.spaceId = spaceId;
-    if (moveToSpaceId) suggestion.moveToSpaceId = moveToSpaceId;
+    if (spaceId !== undefined) suggestion.spaceId = spaceId;
+    if (moveToSpaceId !== undefined) suggestion.moveToSpaceId = moveToSpaceId;
+    if (folderName !== undefined) suggestion.folderName = folderName;
     const faviconUrl = favicons.get(displayHost(url));
     if (faviconUrl) suggestion.faviconUrl = faviconUrl;
     return suggestion;

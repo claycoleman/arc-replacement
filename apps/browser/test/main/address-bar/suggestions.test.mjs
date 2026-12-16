@@ -47,6 +47,10 @@ test('nothing is suggested for empty input', () => {
 test('spaces are suggested as switch targets', () => {
   const list = suggest('work', { ...sources, spaces: [{ id: 'space-1', name: 'Work' }] });
   assert.deepEqual([list[0].kind, list[0].title, list[0].spaceId], ['space', 'Work', 'space-1']);
+  const main = suggest('main', { ...sources, spaces: [{ id: '', name: 'Main' }] });
+  assert.equal(main[0].spaceId, '');
+  const folder = suggest('proj', { ...sources, folders: [{ name: 'Project', count: 3 }] });
+  assert.deepEqual([folder[0].kind, folder[0].title, folder[0].folderName], ['folder', 'Project', 'Project']);
   const move = suggest('move to work', { ...sources, spaces: [{ id: 'space-1', name: 'Work' }] });
   assert.deepEqual([move[0].kind, move[0].title, move[0].moveToSpaceId], ['space', 'Move to Work', 'space-1']);
 });

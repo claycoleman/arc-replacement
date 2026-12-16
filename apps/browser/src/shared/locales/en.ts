@@ -417,6 +417,7 @@ export const en = {
   'newTabButton.title': 'New tab (⌘T)',
 
   'commandBar.placeholder': 'Search or enter address',
+  'commandBar.folder': 'Folder',
   'commandBar.space': 'Space',
   'commandBar.pasteAndGo': 'Paste and Go',
   'commandBar.switchToTab': 'Switch to tab',
@@ -1213,6 +1214,7 @@ export const en = {
   'menu.zoomIn': 'Zoom In',
   'menu.zoomOut': 'Zoom Out',
   'menu.toggleFullScreen': 'Toggle Full Screen',
+  'menu.focusSidebar': 'Focus Sidebar',
   'menu.togglePanel': 'Toggle Sidebar',
   'menu.viewSource': 'View Page Source',
   'menu.developerTools': 'Developer Tools',
@@ -1403,6 +1405,7 @@ export const en = {
   'window.newDeveloperWindow': 'New Developer Window',
   'window.settings': 'Settings…',
   'window.unpinTab': 'Unpin',
+  'window.editPinnedUrl': 'Edit Pinned URL',
   'window.pinTab': 'Pin',
   'window.addFavorite': 'Add to Favorites',
   'window.removeFavorite': 'Remove from Favorites',

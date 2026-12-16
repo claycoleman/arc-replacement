@@ -311,6 +311,24 @@
   }
 
   function onKeyDown(event: KeyboardEvent): void {
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp' || event.key === 'Home' || event.key === 'End') {
+      const target = event.target instanceof HTMLElement ? event.target.closest('.select, .split-select') : null;
+      if (target) {
+        const buttons = [...document.querySelectorAll<HTMLElement>('.rows .select, .rows .split-select')];
+        const index = buttons.indexOf(target as HTMLElement);
+        const next =
+          event.key === 'Home'
+            ? buttons[0]
+            : event.key === 'End'
+              ? buttons.at(-1)
+              : buttons[index + (event.key === 'ArrowDown' ? 1 : -1)];
+        if (next) {
+          event.preventDefault();
+          next.focus();
+        }
+        return;
+      }
+    }
     if (event.key !== 'Escape' || drag.escape()) return;
     if (selectedTabIds.length > 0) send({ type: 'clear-tab-selection' });
   }

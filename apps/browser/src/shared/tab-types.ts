@@ -40,6 +40,7 @@ export interface TabSnapshot {
   loadingSince?: number | null;
   pinned: boolean;
   pinnedAway?: boolean;
+  pinnedUrl?: string | null;
   group?: string | null;
   security: SecurityState;
   isPrivate: boolean;

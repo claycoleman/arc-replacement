@@ -280,7 +280,11 @@ test('peek keyboard shortcuts promote normally or into a split', async () => {
   const { peek, calls, views } = fixture();
   const key = (input) => {
     const event = { prevented: false, preventDefault: () => (event.prevented = true) };
-    views.page.webContents.emit('before-input-event', event, { type: 'keyDown', control: true, ...input });
+    views.page.webContents.emit('before-input-event', event, {
+      type: 'keyDown',
+      ...(process.platform === 'darwin' ? { meta: true } : { control: true }),
+      ...input,
+    });
     return event.prevented;
   };
   peek.open('https://example.com/', false, owner('tab-1'));

@@ -328,6 +328,18 @@
     if (!canPeek) sidebarPeek.close();
   });
 
+  function focusSidebarRow(attempt = 0): void {
+    const active = browser.activeTabId;
+    const row = active ? document.querySelector(`[data-tab-id="${CSS.escape(active)}"]`) : null;
+    const button =
+      row?.querySelector<HTMLElement>('.select, .split-select') ??
+      document.querySelector<HTMLElement>('.rows .select, .rows .split-select');
+    if (button) {
+      button.focus();
+      button.scrollIntoView({ block: 'nearest' });
+    } else if (attempt < 8) requestAnimationFrame(() => focusSidebarRow(attempt + 1));
+  }
+
   onMount(() => {
     const offState = onBrowserState((next) => {
       browser = reuseBrowserState(browser, next);
@@ -340,7 +352,11 @@
       const savedWidth = Number(localStorage.getItem('archway:agent-panel-width'));
       if (Number.isFinite(savedWidth) && savedWidth >= MIN_AGENT_PANEL_WIDTH) requestedAgentWidth = savedWidth;
     } catch {}
-    return offState;
+    const offFocusSidebar = window.archway.onFocusSidebar(() => focusSidebarRow());
+    return () => {
+      offState();
+      offFocusSidebar();
+    };
   });
 </script>
 

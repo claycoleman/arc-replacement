@@ -1039,6 +1039,14 @@ export class TabManager {
     return true;
   }
 
+  openGroup(value: unknown): boolean {
+    const name = typeof value === 'string' ? value : '';
+    if (!this.hasGroup(name)) return false;
+    this.expandGroup(name);
+    this.changed(true);
+    return true;
+  }
+
   toggleGroup(value: unknown): void {
     const name = tabGroupName(value);
     if (!name || !this.hasGroup(name)) return;
@@ -1564,6 +1572,23 @@ export class TabManager {
     const next = this.listOrder()[0];
     if (next) this.activate(next.id);
     else this.open();
+    return true;
+  }
+
+  setPinnedUrl(id: TabId, value: string): boolean {
+    const tab = this.find(id);
+    if (!tab?.pinnedUrl) return false;
+    let url: string;
+    try {
+      const parsed = new URL(value);
+      if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return false;
+      url = parsed.toString();
+    } catch {
+      return false;
+    }
+    tab.pinnedUrl = url;
+    this.activate(id);
+    this.navigate(url);
     return true;
   }
 
@@ -3093,6 +3118,12 @@ export class TabManager {
         this.reopenClosed(navigation.id);
         contents.reload();
         return;
+      case 'library-media':
+        this.activate(navigation.id);
+        return;
+      case 'library-space':
+        this.switchSpace(navigation.id);
+        return;
       case 'history-clear':
         this.options.onHistoryClear();
         void contents.loadURL(HISTORY_URL);
@@ -3164,6 +3195,7 @@ export class TabManager {
       loadingSince: tab.loadingSince,
       pinned: tab.pinnedUrl !== null,
       pinnedAway: tab.pinnedUrl !== null && tab.url !== tab.pinnedUrl,
+      pinnedUrl: tab.pinnedUrl,
       group: tab.group,
       isPrivate: tab.isPrivate,
       developer: tab.developer,

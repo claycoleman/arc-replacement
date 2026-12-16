@@ -1,10 +1,10 @@
 import { displayHost } from '../../shared/hosts.js';
 import { t } from '../../shared/i18n.js';
 import type { MediaInfo } from '../../shared/sidebar-widgets.js';
-import { ARCHIVE_URL, DOWNLOADS_URL } from '../../shared/types.js';
+import { ARCHIVE_URL, DOWNLOADS_URL, LIBRARY_URL } from '../../shared/types.js';
 import { WORKSPACES_URL, type WorkspaceSummary } from '../../shared/workspaces.js';
 import type { DownloadEntry } from '../library/downloads.js';
-import { downloadStatus } from '../library/downloads.js';
+import { downloadCommands, downloadStatus } from '../library/downloads.js';
 import type { SavedTab } from '../tabs/persistence.js';
 import { escapeHtml, fillSlot } from './html.js';
 import { PAGE_CSP, htmlResponse, notFound } from './responses.js';
@@ -37,17 +37,36 @@ function section(title: string, count: number, rows: string, moreHref?: string):
 export function renderLibrary({ media, downloads, spaces, archived }: LibraryPageSource): string {
   const mediaRows = media()
     .slice(0, ROWS)
-    .map((item) => row(item.title, item.playing ? t('library.playing') : t('library.paused')))
+    .map((item) =>
+      row(
+        item.title,
+        item.playing ? t('library.playing') : t('library.paused'),
+        `${LIBRARY_URL}media?id=${encodeURIComponent(item.tabId)}`,
+      ),
+    )
     .join('');
   const downloadEntries = downloads();
   const downloadRows = downloadEntries
     .slice(0, ROWS)
-    .map((entry) => row(entry.filename, `${downloadStatus(entry)} · ${displayHost(entry.url)}`, DOWNLOADS_URL))
+    .map((entry) => {
+      const action = downloadCommands(entry)[0]?.[0];
+      return row(
+        entry.filename,
+        `${downloadStatus(entry)} · ${displayHost(entry.url)}`,
+        action ? `${DOWNLOADS_URL}${action}?id=${encodeURIComponent(entry.id)}` : DOWNLOADS_URL,
+      );
+    })
     .join('');
   const spaceEntries = spaces();
   const spaceRows = spaceEntries
     .slice(0, ROWS)
-    .map((space) => row(space.name, t('library.spaceCount', { count: space.count }), WORKSPACES_URL))
+    .map((space) =>
+      row(
+        space.name,
+        t('library.spaceCount', { count: space.count }),
+        `${LIBRARY_URL}space?id=${encodeURIComponent(space.id)}`,
+      ),
+    )
     .join('');
   const archivedEntries = archived();
   const archivedRows = archivedEntries

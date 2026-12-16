@@ -424,6 +424,7 @@ export const tr: Record<MessageKey, string> = {
   'newTabButton.title': 'Yeni sekme (⌘T)',
 
   'commandBar.placeholder': 'Ara veya adres yaz',
+  'commandBar.folder': 'Klasör',
   'commandBar.space': 'Alan',
   'commandBar.pasteAndGo': 'Yapıştır ve Git',
   'commandBar.switchToTab': 'Sekmeye geç',
@@ -1224,6 +1225,7 @@ export const tr: Record<MessageKey, string> = {
   'menu.zoomIn': 'Yakınlaştır',
   'menu.zoomOut': 'Uzaklaştır',
   'menu.toggleFullScreen': 'Tam ekrana geç / çık',
+  'menu.focusSidebar': 'Kenar Çubuğuna Odaklan',
   'menu.togglePanel': 'Sekme panelini aç/kapat',
   'menu.viewSource': 'Sayfa kaynağı',
   'menu.developerTools': 'Sayfa geliştirici araçları',
@@ -1415,6 +1417,7 @@ export const tr: Record<MessageKey, string> = {
   'window.newDeveloperWindow': 'Yeni geliştirici penceresi',
   'window.settings': 'Ayarlar…',
   'window.unpinTab': 'Sabitlemeyi kaldır',
+  'window.editPinnedUrl': 'Sabitlenmiş URL’yi Düzenle',
   'window.pinTab': 'Sabitle',
   'window.addFavorite': 'Favorilere ekle',
   'window.removeFavorite': 'Favorilerden kaldır',

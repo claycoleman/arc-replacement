@@ -147,6 +147,15 @@ app
     await loaded(pinned, home);
     assert.equal(tabManager.snapshotFor(pinned).pinnedAway, false);
 
+    const editedHome = `http://127.0.0.1:${port}/edited-home`;
+    assert.equal(tabManager.setPinnedUrl(pinned, editedHome), true);
+    await loaded(pinned, editedHome);
+    assert.equal(tabManager.find(pinned).pinnedUrl, editedHome);
+    assert.equal(tabManager.snapshotFor(pinned).pinnedAway, false);
+    assert.equal(tabManager.setPinnedUrl(pinned, 'file:///etc/passwd'), false);
+    assert.equal(tabManager.setPinnedUrl(pinned, home), true);
+    await loaded(pinned, home);
+
     tabManager.activate(other);
     assert.equal(tabManager.discard(pinned), true);
     tabManager.activate(pinned);

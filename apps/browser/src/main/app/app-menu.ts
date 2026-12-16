@@ -120,6 +120,7 @@ export function installAppMenu(host: AppMenuHost): void {
         toggleDarkSites: () => updateSettings({ darkSites: !settings.get().darkSites }),
         zoom: (direction) => current()?.tabs.zoom(direction),
         togglePanel: () => updateSettings({ panelCollapsed: !settings.get().panelCollapsed }),
+        focusSidebar: inWindow((window) => window.focusSidebar()),
         toggleAddressBar: () => updateSettings({ addressInSidebar: !settings.get().addressInSidebar }),
         showCrashLog,
         toggleFullScreen: () => current()?.toggleFullScreen(),

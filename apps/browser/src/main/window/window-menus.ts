@@ -15,6 +15,7 @@ import type { SettingsValues } from '../../shared/types.js';
 
 interface TabMenuActions {
   togglePin(): void;
+  editPinned?(): void;
   toggleFavorite(): void;
   toggleMute(): void;
   discard(): void;
@@ -81,6 +82,7 @@ export function tabMenuTemplate(
   if (tab.pinned || (!tab.isPrivate && /^https?:/.test(tab.url))) {
     template.push({ label: tab.pinned ? t('window.unpinTab') : t('window.pinTab'), click: actions.togglePin });
   }
+  if (tab.pinned && actions.editPinned) template.push({ label: t('window.editPinnedUrl'), click: actions.editPinned });
   if (availability.favorite || (!tab.isPrivate && /^https?:/.test(tab.url))) {
     template.push({
       label: availability.favorite ? t('window.removeFavorite') : t('window.addFavorite'),

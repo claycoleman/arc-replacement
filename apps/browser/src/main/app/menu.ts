@@ -46,6 +46,7 @@ interface MenuActions {
   toggleDarkSites(): void;
   zoom(direction: 1 | -1 | 0): void;
   togglePanel(): void;
+  focusSidebar(): void;
   toggleAddressBar(): void;
   toggleFullScreen(): void;
   toggleAgentPanel(): void;
@@ -338,6 +339,7 @@ export function buildMenu(actions: MenuActions, shortcuts: ShortcutOverrides): M
         },
         { label: t('menu.zoomOut'), accelerator: key('zoomOut'), click: () => actions.zoom(-1) },
         { label: t('menu.togglePanel'), accelerator: key('togglePanel'), click: actions.togglePanel },
+        { label: t('menu.focusSidebar'), accelerator: key('focusSidebar'), click: actions.focusSidebar },
         {
           label: t('menu.addressBar'),
           accelerator: 'CmdOrCtrl+Shift+D',
