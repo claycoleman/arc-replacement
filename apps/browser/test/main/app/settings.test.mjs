@@ -63,6 +63,7 @@ test('unknown or mistyped fields fall back', () => {
       discardAfterMinutes: 30,
       autoArchiveHours: 12,
       autoArchiveHoursByProfile: { good: 24 },
+      littleArcProfiles: {},
       historyMonths: 12,
       adBlocking: true,
       threatProtection: true,
@@ -401,4 +402,17 @@ test('settings files carry portable values and leave local ones out', () => {
   assert.equal(parseSettingsFile('{"settings":{"theme":"light"}}'), null);
   assert.equal(parseSettingsFile('not json'), null);
   assert.equal(parseSettingsFile('{"format":"archway-settings","settings":[]}'), null);
+});
+
+test('little arc profile memory keeps valid hosts and profiles only', () => {
+  const profile = '123e4567-e89b-42d3-a456-426614174000';
+  const settings = sanitizeSettings({
+    littleArcProfiles: {
+      'EXAMPLE.com': profile,
+      badhost: profile,
+      'spaces are bad': profile,
+      'valid.org': 'not-a-profile',
+    },
+  });
+  assert.deepEqual(settings.littleArcProfiles, { 'example.com': profile, badhost: profile });
 });

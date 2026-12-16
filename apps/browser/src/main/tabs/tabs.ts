@@ -1479,7 +1479,7 @@ export class TabManager {
     const action = this.undoStack.pop();
     if (!action) return false;
     if (action.type === 'closed') {
-      if (this.options.closed.length !== action.before + action.count) return false;
+      if (this.options.closed.length < action.count) return false;
       for (let index = 0; index < action.count; index++) this.reopenClosed();
       return true;
     }

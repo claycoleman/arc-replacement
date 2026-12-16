@@ -496,4 +496,10 @@ test('undo restores cleared split tabs as one split', async () => {
   assert.equal(m.undo(), true);
   assert.equal(m.state().splitGroups?.length, 1);
   assert.equal(m.state().splitGroups?.[0].length, 2);
+  const [first, second] = m.state().splitGroups?.[0] ?? [];
+  m.activate(first);
+  assert.equal(m.state().splitGroups?.length, 1);
+  assert.deepEqual(m.state().splitTabIds.sort(), [first, second].sort());
+  m.activate(second);
+  assert.equal(m.state().splitGroups?.length, 1);
 });

@@ -248,7 +248,6 @@
     event.preventDefault();
     const handle = event.currentTarget as HTMLElement | null;
     if (!handle) return;
-    window.archway.send({ type: 'begin-sidebar-resize', x: event.clientX });
   }
 
   function moveSidebarResize(event: PointerEvent): void {

@@ -58,6 +58,7 @@ const DEFAULTS: Settings = {
   discardAfterMinutes: DEFAULT_DISCARD_AFTER_MINUTES,
   autoArchiveHours: 12,
   autoArchiveHoursByProfile: {},
+  littleArcProfiles: {},
   historyMonths: HISTORY_MONTHS[0],
   adBlocking: true,
   threatProtection: true,
@@ -157,6 +158,7 @@ export function sanitizeSettings(data: unknown, base: Settings = DEFAULTS): Sett
     discardAfterMinutes,
     autoArchiveHours,
     autoArchiveHoursByProfile,
+    littleArcProfiles,
     historyMonths,
     adBlocking,
     threatProtection,
@@ -258,6 +260,22 @@ export function sanitizeSettings(data: unknown, base: Settings = DEFAULTS): Sett
               .slice(0, 200),
           )
         : base.autoArchiveHoursByProfile,
+    littleArcProfiles:
+      littleArcProfiles && typeof littleArcProfiles === 'object' && !Array.isArray(littleArcProfiles)
+        ? Object.fromEntries(
+            Object.entries(littleArcProfiles)
+              .filter(
+                ([host, profile]) =>
+                  typeof host === 'string' &&
+                  host.length <= 253 &&
+                  !/\s/.test(host) &&
+                  typeof profile === 'string' &&
+                  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(profile),
+              )
+              .map(([host, profile]) => [host.toLowerCase(), profile])
+              .slice(0, 200),
+          )
+        : base.littleArcProfiles,
     historyMonths: (HISTORY_MONTHS as readonly unknown[]).includes(historyMonths)
       ? (historyMonths as number)
       : base.historyMonths,

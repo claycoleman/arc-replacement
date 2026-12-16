@@ -326,7 +326,9 @@ export class ArchwayWindow {
   private readonly ui: WebContentsView;
   readonly switcher: WebContentsView;
   private switcherShown = false;
-  private sidebarResize: { view: WebContentsView; startX: number; width: number } | null = null;
+  private sidebarResizeView: WebContentsView | null = null;
+  private sidebarResizeViewShown = false;
+  private sidebarResize: { startX: number; width: number; timeout: NodeJS.Timeout } | null = null;
   private splitControl: WebContentsView | null = null;
   private splitControlShown = false;
   readonly uiContents: Electron.WebContents;
@@ -936,6 +938,7 @@ export class ArchwayWindow {
         this.window.contentView.removeChildView(this.switcher);
         this.switcherShown = false;
       }
+      this.syncSidebarResizeView();
       this.syncSplitControl();
     });
   };
@@ -1126,7 +1129,7 @@ export class ArchwayWindow {
     return (
       contents === this.uiContents ||
       contents === this.switcher?.webContents ||
-      contents === this.sidebarResize?.view.webContents ||
+      contents === this.sidebarResizeView?.webContents ||
       contents === this.splitControl?.webContents ||
       this.floatingChat.owns(contents)
     );
@@ -3121,6 +3124,7 @@ export class ArchwayWindow {
     this.findBar.relayout(this.window);
     this.peek.relayout();
     this.agentControl.layout();
+    this.syncSidebarResizeView();
     this.syncSplitControl();
     this.placeTabSwitcher();
     return radius;
@@ -3180,9 +3184,8 @@ export class ArchwayWindow {
     raiseToTop(this.window, view);
   }
 
-  beginSidebarResize(x: number): void {
-    this.endSidebarResize(x);
-    if (this.window.isDestroyed()) return;
+  private ensureSidebarResizeView(): WebContentsView {
+    if (this.sidebarResizeView && !this.sidebarResizeView.webContents.isDestroyed()) return this.sidebarResizeView;
     const view = new WebContentsView({
       webPreferences: {
         preload: preloadPath('preload'),
@@ -3195,11 +3198,38 @@ export class ArchwayWindow {
     view.setBackgroundColor('#00000000');
     view.webContents.on('will-navigate', (event) => event.preventDefault());
     view.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
-    const { width, height } = this.window.getContentBounds();
-    view.setBounds({ x: 0, y: 0, width, height });
-    this.window.contentView.addChildView(view);
-    this.sidebarResize = { view, startX: x, width: this.app.settings.get().sidebarWidth };
+    this.sidebarResizeView = view;
     void loadRenderer(view.webContents, rendererPath('resize.html'), { lang: getLocale() });
+    return view;
+  }
+
+  private syncSidebarResizeView(): void {
+    if (this.window.isDestroyed() || this.sidebarResize) return;
+    const state = this.state();
+    const visible = state.sidebarVisible === true && !state.panelCollapsed && !state.pageFullScreen;
+    if (!visible || this.pageArea.x < 24) {
+      if (this.sidebarResizeViewShown && this.sidebarResizeView) {
+        this.window.contentView.removeChildView(this.sidebarResizeView);
+        this.sidebarResizeViewShown = false;
+      }
+      return;
+    }
+    const { height } = this.window.getContentBounds();
+    const view = this.ensureSidebarResizeView();
+    view.setBounds({ x: Math.max(0, this.pageArea.x - 14), y: 0, width: 12, height });
+    if (!this.sidebarResizeViewShown) {
+      this.window.contentView.addChildView(view);
+      this.sidebarResizeViewShown = true;
+    }
+    raiseToTop(this.window, view);
+  }
+
+  beginSidebarResize(x: number): void {
+    this.endSidebarResize(x);
+    if (this.window.isDestroyed()) return;
+    const timeout = setTimeout(() => this.endSidebarResize(x), 10_000);
+    timeout.unref();
+    this.sidebarResize = { startX: x, width: this.app.settings.get().sidebarWidth, timeout };
   }
 
   moveSidebarResize(x: number): void {
@@ -3212,11 +3242,10 @@ export class ArchwayWindow {
   endSidebarResize(x: number): void {
     const resize = this.sidebarResize;
     if (!resize) return;
+    clearTimeout(resize.timeout);
     this.moveSidebarResize(x);
     this.sidebarResize = null;
-    if (!this.window.isDestroyed() && this.window.contentView.children.includes(resize.view))
-      this.window.contentView.removeChildView(resize.view);
-    if (!resize.view.webContents.isDestroyed()) resize.view.webContents.close();
+    this.syncSidebarResizeView();
   }
 
   private placeTabSwitcher(): void {

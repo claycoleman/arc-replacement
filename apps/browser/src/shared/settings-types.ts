@@ -37,6 +37,7 @@ export interface SettingsValues {
   discardAfterMinutes: number;
   autoArchiveHours: number;
   autoArchiveHoursByProfile: Record<string, number>;
+  littleArcProfiles: Record<string, string>;
   /** How long visits are kept; 0 keeps them forever. */
   historyMonths: number;
   adBlocking: boolean;

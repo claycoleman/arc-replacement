@@ -1,5 +1,6 @@
 import './app/compile-cache.js';
 import { startupPages } from '../shared/startup-pages.js';
+import { hostOf } from '../shared/hosts.js';
 import { bench } from './bench/bench.js';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -127,7 +128,7 @@ import { StorageOrigins, SiteStorageManager } from './privacy/site-storage.js';
 import { installSiteStorageHandlers, observeStorageOrigins } from './privacy/site-storage-handlers.js';
 import { ReadingListStore, saveReadingPage } from './library/reading-list.js';
 import { installReadingListHandlers, broadcastReadingList } from './library/reading-list-handlers.js';
-import { WorkspaceStore } from './library/workspaces.js';
+import { spacePartition, WorkspaceStore } from './library/workspaces.js';
 import { FavoriteStore } from './library/favorites.js';
 import { LiveFolderRefresher, LiveFolderStore } from './library/live-folders.js';
 import { installWorkspaceHandlers } from './library/workspace-handlers.js';
@@ -1688,7 +1689,13 @@ function startBrowser(): void {
     );
     const openMini = (url: string) => {
       const activeSpace = mainWindow()?.tabs.activeSpaceId ?? DEFAULT_SPACE_ID;
-      const partition = workspaces.partition(activeSpace);
+      const host = hostOf(url);
+      const remembered = host ? settings.get().littleArcProfiles[host] : undefined;
+      const rememberedPartition = remembered ? spacePartition(remembered, true) : null;
+      const partition =
+        rememberedPartition && workspaces.storedPartitions().includes(rememberedPartition)
+          ? rememberedPartition
+          : workspaces.partition(activeSpace);
       const browsing = partition ? partitionSession(partition) : daily;
       openMiniWindow(url, {
         page: rendererPath('peek.html'),
@@ -1702,8 +1709,15 @@ function startBrowser(): void {
         upgradeHttp: (target) => httpsOnly.upgrade(target),
         resolveInput: (input) => resolveInput(input, searchEngine()),
         onPromote: (page, _split, chooseSpace) => {
+          const rememberProfile = (space: string) => {
+            const pageHost = hostOf(page.url);
+            const profile = pageHost ? workspaces.profile(space) : null;
+            if (!pageHost || !profile || settings.get().littleArcProfiles[pageHost] === profile) return;
+            updateSettings({ littleArcProfiles: { ...settings.get().littleArcProfiles, [pageHost]: profile } });
+          };
           const window = mainWindow() ?? openWindow({});
           const id = window.tabs.adoptView(page.view, page, 'active');
+          rememberProfile(window.tabs.activeSpaceId);
           window.focus();
           if (chooseSpace) {
             const spaces = [
@@ -1713,7 +1727,10 @@ function startBrowser(): void {
             Menu.buildFromTemplate(
               spaces.map((space) => ({
                 label: space.name,
-                click: () => window.tabs.moveToSpace(id, space.id),
+                click: () => {
+                  window.tabs.moveToSpace(id, space.id);
+                  rememberProfile(space.id);
+                },
               })),
             ).popup({ window: window.window });
           }
