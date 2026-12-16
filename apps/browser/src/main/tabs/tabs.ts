@@ -86,7 +86,7 @@ import type { ElementSelection } from '../agent-bridge/selection.js';
 import { episodePreview } from '../agent-bridge/timeline.js';
 import { PAGE_TEXT_SCRIPT, PAGE_TEXT_WORLD_ID, parsePageText, type PageText } from '../agent-bridge/page-text.js';
 import { playwrightTest } from '../agent-bridge/playwright.js';
-import { cycleRecentTabs, tabForShortcut, tabListOrder, type TabCycle } from './tab-shortcuts.js';
+import { cycleRecentTabs, TAB_CYCLE_WINDOW_MS, tabForShortcut, tabListOrder, type TabCycle } from './tab-shortcuts.js';
 import { READING_LIST_URL } from '../../shared/reading-list.js';
 import type { MediaInfo, MediaSkip } from '../../shared/sidebar-widgets.js';
 import {
@@ -437,6 +437,7 @@ export class TabManager {
     | 'splitGroups'
     | 'splitWeights'
     | 'tabGroups'
+    | 'tabSwitcher'
     | 'device'
     | 'zoom'
     | 'devToolsDivider'
@@ -453,6 +454,14 @@ export class TabManager {
       splitGroups: this.splits.map((split) => [...split]),
       splitWeights: this.splits.map((split) => this.splitWeights.get(split) ?? null),
       tabGroups: this.groupView(),
+      tabSwitcher:
+        this.recentCycle && Date.now() - this.recentCycle.at < TAB_CYCLE_WINDOW_MS
+          ? {
+              tabIds: this.recentCycle.ids.slice(0, 5),
+              activeTabId: this.recentCycle.ids[this.recentCycle.index],
+              at: this.recentCycle.at,
+            }
+          : null,
       device: this.placement.deviceFrame(this.active()),
       devToolsDivider: this.devToolsDivider,
       zoom: contents ? contents.getZoomFactor() : 1,
@@ -1272,7 +1281,8 @@ export class TabManager {
     if (index < 0) return;
     const [saved] = closed.splice(index, 1);
     this.options.onClosedChanged?.();
-    const tab = this.createRecord({ ...saved, id: undefined, space: this.space });
+    const space = saved.space && this.spaceIds().includes(saved.space) ? saved.space : this.space;
+    const tab = this.createRecord({ ...saved, id: undefined, space });
     this.insertAfterActive(tab);
     this.activate(tab.id);
   }

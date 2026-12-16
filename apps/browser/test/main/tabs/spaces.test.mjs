@@ -7,13 +7,14 @@ const { TabManager } = tabs;
 
 function fixture({ spaces = ['work', 'home'], seeds = {} } = {}) {
   const known = [...spaces];
+  const closed = [];
   const manager = new TabManager({
     isBookmarked: () => false,
     hasCertificateException: () => false,
     translation: () => ({ enabled: false, language: 'en' }),
     upgradeHttp: () => null,
     onChange() {},
-    closed: [],
+    closed,
     spaceIds: () => known,
     spaceSeed: (id) => seeds[id] ?? null,
   });
@@ -32,7 +33,7 @@ function fixture({ spaces = ['work', 'home'], seeds = {} } = {}) {
       };
     }
   };
-  return { manager, known };
+  return { manager, known, closed };
 }
 
 function populate(manager, entries) {
@@ -331,4 +332,35 @@ test('restarting without session restore never seeds a space twice', () => {
     assert.equal(m.state().tabs.filter((tab) => tab.pinned).length, 1);
     saved = JSON.parse(JSON.stringify(m.toSavedWindow()));
   }
+});
+
+test('an archived tab restores into the space it was archived from', () => {
+  const { manager: m, closed } = fixture();
+  closed.push({
+    id: 'closed',
+    url: 'https://work.example/',
+    title: 'Work',
+    faviconUrl: null,
+    pinnedUrl: null,
+    space: 'work',
+    history: null,
+  });
+  m.reopenClosed();
+  assert.equal(m.activeTabId, m.tabs.at(-1).id);
+  assert.equal(m.find(m.activeTabId).space, 'work');
+  assert.equal(m.state().activeSpaceId, 'work');
+});
+
+test('recent tab cycling exposes a five-tab visual switcher snapshot', () => {
+  const { manager: m } = fixture();
+  populate(m, [
+    { id: 'a', url: 'https://a.example/' },
+    { id: 'b', url: 'https://b.example/' },
+    { id: 'c', url: 'https://c.example/' },
+  ]);
+  m.selectRecent(1);
+  assert.equal(m.activeTabId, 'b');
+  assert.equal(m.state().tabSwitcher.activeTabId, 'b');
+  assert.deepEqual(m.state().tabSwitcher.tabIds.slice(0, 2), ['a', 'b']);
+  assert.ok(m.state().tabSwitcher.tabIds.length <= 5);
 });

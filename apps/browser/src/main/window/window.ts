@@ -1879,6 +1879,9 @@ export class ArchwayWindow {
       case 'edit-pinned-url':
         if (tabs.activeTabId) this.openPinnedEditor(tabs.activeTabId);
         break;
+      case 'replace-pinned-url':
+        if (tabs.activeTabId) tabs.setPinnedUrl(tabs.activeTabId, tabs.activeUrl);
+        break;
       case 'reset-tab':
         if (tabs.activeTabId) tabs.resetPinned(tabs.activeTabId);
         break;
@@ -2532,6 +2535,7 @@ export class ArchwayWindow {
         {
           togglePin: () => tabs.togglePin(id),
           editPinned: () => this.openPinnedEditor(id),
+          replacePinned: () => tabs.setPinnedUrl(id, tab.url),
           toggleFavorite: () => this.toggleFavorite(tab.url, tab.title, tab.faviconUrl),
           toggleMute: () => tabs.toggleMute(id),
           discard: () => tabs.discard(id),

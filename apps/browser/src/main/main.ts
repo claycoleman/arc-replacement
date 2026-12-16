@@ -387,6 +387,10 @@ function startBrowser(): void {
     return response === 1 && workspaces.remove(id) ? id : null;
   };
   const workspacesChanged = () => {
+    const validSpaces = [DEFAULT_SPACE_ID, ...workspaces.spaces().map((space) => space.id)];
+    const spaceRules = settings.get().spaceRules;
+    const keptRules = spaceRules.filter((rule) => validSpaces.includes(rule.space));
+    if (keptRules.length !== spaceRules.length) updateSettings({ spaceRules: keptRules });
     for (const contents of webContents.getAllWebContents())
       if (!contents.isDestroyed() && contents.getURL().startsWith(WORKSPACES_URL))
         contents.send(WorkspaceChannel.changed);
@@ -1660,7 +1664,10 @@ function startBrowser(): void {
     const restored = (restoring ? savedWindows : savedWindows.map(pinnedOnly)).filter(
       (window) => window.tabs.length > 0,
     );
-    const openMini = (url: string) =>
+    const openMini = (url: string) => {
+      const activeSpace = mainWindow()?.tabs.activeSpaceId ?? DEFAULT_SPACE_ID;
+      const partition = workspaces.partition(activeSpace);
+      const browsing = partition ? partitionSession(partition) : daily;
       openMiniWindow(url, {
         page: rendererPath('peek.html'),
         icon: appIcon,
@@ -1668,7 +1675,7 @@ function startBrowser(): void {
           const { accentColor, frameTheme } = settings.get();
           return { accent: accentHex(accentColor), tint: frameTheme.colors[0] ?? null };
         },
-        createPageView: () => createPageView(preloadPath('page-preload'), daily),
+        createPageView: () => createPageView(preloadPath('page-preload'), browsing),
         createOverlay: () => createOverlayView(preloadPath('peek-preload')),
         upgradeHttp: (target) => httpsOnly.upgrade(target),
         onPromote: (page) => {
@@ -1696,6 +1703,7 @@ function startBrowser(): void {
           closedTabStore.changed();
         },
       });
+    };
     globalShortcut.register('CommandOrControl+Alt+N', () => {
       if (settings.get().miniWindow) openMini(NEW_TAB_URL);
     });

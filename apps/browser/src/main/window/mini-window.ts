@@ -38,6 +38,7 @@ export function openMiniWindow(url: string, host: MiniWindowHost): void {
     scheduleArchive(active.window);
     return;
   }
+  let promoted = false;
   const window = new BaseWindow({
     width: WIDTH,
     height: HEIGHT,
@@ -73,6 +74,7 @@ export function openMiniWindow(url: string, host: MiniWindowHost): void {
     },
     upgradeHttp: host.upgradeHttp,
     onPromote: (page) => {
+      promoted = true;
       const openWindow = host.onPromote(page);
       window.close();
       return openWindow;
@@ -84,7 +86,7 @@ export function openMiniWindow(url: string, host: MiniWindowHost): void {
   window.on('resize', () => peek.relayout());
   window.once('close', () => {
     const page = peek.snapshot();
-    if (page) host.onArchive(page);
+    if (page && !promoted) host.onArchive(page);
   });
   window.once('closed', () => {
     if (archiveTimer) clearTimeout(archiveTimer);

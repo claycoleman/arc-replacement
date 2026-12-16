@@ -67,6 +67,7 @@ export type DevCommandId =
   | 'toggle-pinned-section'
   | 'reset-tab'
   | 'edit-pinned-url'
+  | 'replace-pinned-url'
   | 'favorite-tab'
   | 'duplicate-tab'
   | 'split-view'

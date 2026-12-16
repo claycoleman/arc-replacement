@@ -18,6 +18,7 @@
   import DevToolsDivider from './DevToolsDivider.svelte';
   import SidebarNavigation from './SidebarNavigation.svelte';
   import TabPanel from './TabPanel.svelte';
+  import TabSwitcher from './TabSwitcher.svelte';
   import Toolbar from './Toolbar.svelte';
   import MenuButton from './MenuButton.svelte';
   import CaptionButtons from './CaptionButtons.svelte';
@@ -475,6 +476,9 @@
         <svg viewBox="0 0 14 14" aria-hidden="true"><path d="M7.6 3.8h2.6v2.6zM6.4 10.2H3.8V7.6z" /></svg>
       </button>
     </div>
+  {/if}
+  {#if browser.tabSwitcher}
+    <TabSwitcher switcher={browser.tabSwitcher} tabs={browser.tabs} />
   {/if}
   {#if cornerCaption}
     <div class="caption-corner" style:height="{CHROME_HEIGHT}px"><CaptionButtons maximized={windowMaximized} /></div>

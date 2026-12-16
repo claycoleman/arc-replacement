@@ -83,6 +83,7 @@ export interface BrowserState {
     side: 'right' | 'left' | 'bottom';
   } | null;
   tabGroups?: import('./tab-groups').TabGroup[];
+  tabSwitcher?: { tabIds: TabId[]; activeTabId: TabId; at: number } | null;
   liveFolders?: import('./live-folders').LiveFolderView[];
   spaces: import('./workspaces').SpaceView[];
   activeSpaceId: string;
