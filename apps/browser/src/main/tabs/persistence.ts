@@ -3,6 +3,7 @@ import path from 'node:path';
 import type { NavigationEntry, NavigationHistory } from 'electron';
 import type { OpenedBy } from '../../shared/tab-organize.js';
 import type { TabId } from '../../shared/types.js';
+import type { SplitOrientation } from '../../shared/split-layout.js';
 import { JsonFile, readSaved } from '../storage/json-file.js';
 
 export interface SavedHistory {
@@ -60,9 +61,16 @@ export interface SavedGroups {
   groupParents?: Record<string, string>;
 }
 
+export interface SavedSplit {
+  ids: TabId[];
+  orientation?: SplitOrientation;
+  weights?: number[];
+}
+
 export interface SavedWindow extends SavedGroups {
   activeTabId: TabId | null;
   tabs: SavedTab[];
+  splits?: SavedSplit[];
   spaceGroups?: Record<string, SavedGroups>;
   seededSpaces?: string[];
   webAppId?: string;
@@ -83,6 +91,7 @@ export function pinnedOnly(window: SavedWindow): SavedWindow {
   return {
     activeTabId: null,
     tabs,
+    ...(window.splits && { splits: window.splits }),
     ...(window.collapsedGroups && { collapsedGroups: window.collapsedGroups }),
     ...(window.groupParents && { groupParents: window.groupParents }),
     ...(window.spaceGroups && { spaceGroups: window.spaceGroups }),

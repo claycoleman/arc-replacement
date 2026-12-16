@@ -63,7 +63,7 @@ test('splitting follows list order, caps the pane count and keeps the focused ta
   assert.deepEqual(manager.splitTabIds, ['a', 'c']);
   assert.equal(manager.activeTabId, 'a');
   assert.deepEqual(manager.visibleIds(), ['a', 'c']);
-  assert.deepEqual(manager.slotOf(manager.find('c')), { index: 1, count: 2 });
+  assert.deepEqual(manager.slotOf(manager.find('c')), { index: 1, count: 2, orientation: 'columns' });
 
   manager.split(['a', 'b', 'c', 'd', 'e']);
   assert.deepEqual(manager.splitTabIds, ['a', 'c']);
@@ -345,4 +345,29 @@ test('numbered split focus activates the matching pane', () => {
   assert.equal(manager.activateSplitIndex(0), true);
   assert.equal(manager.activeTabId, 'a');
   assert.equal(manager.activateSplitIndex(3), false);
+});
+
+test('rows split the page vertically and their divider uses the y coordinate', () => {
+  const bounds = { x: 10, y: 20, width: 800, height: 506 };
+  const panes = [0, 1].map((index) => slotRect(bounds, { index, count: 2, orientation: 'rows' }));
+  assert.equal(panes[0].y, 20);
+  assert.equal(panes[1].y - (panes[0].y + panes[0].height), SPLIT_GAP);
+  assert.ok(panes.every((pane) => pane.x === 10 && pane.width === 800));
+  const weights = layout.resizeWeights(bounds, undefined, 2, 0, 273, SPLIT_GAP, 'rows');
+  assert.equal(slotRect(bounds, { index: 0, count: 2, weights, orientation: 'rows' }).height, 250);
+});
+
+test('split orientation toggles and survives a session restore', () => {
+  const manager = fixture(['a', 'b']);
+  manager.split(['a', 'b']);
+  assert.equal(manager.splitOrientation('a'), 'columns');
+  assert.equal(manager.toggleSplitOrientation('a'), true);
+  assert.equal(manager.splitOrientation('a'), 'rows');
+  const saved = manager.toSavedWindow();
+  assert.equal(saved.splits[0].orientation, 'rows');
+
+  const restored = fixture([]);
+  restored.restore(saved);
+  assert.deepEqual(restored.splitOf('a'), ['a', 'b']);
+  assert.equal(restored.splitOrientation('a'), 'rows');
 });

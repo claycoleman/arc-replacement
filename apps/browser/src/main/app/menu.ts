@@ -283,6 +283,13 @@ export function buildMenu(actions: MenuActions, shortcuts: ShortcutOverrides): M
           acceleratorWorksWhenHidden: true,
           click: () => (offset < 0 ? actions.selectPreviousTab() : actions.selectNextTab()),
         })),
+        {
+          label: t('menu.previousTab'),
+          accelerator: 'Ctrl+`',
+          visible: false,
+          acceleratorWorksWhenHidden: true,
+          click: actions.selectPreviousTab,
+        },
         ...[-1, 1].map((offset): MenuItemConstructorOptions => ({
           label: t('menu.spaceNumber', { number: offset < 0 ? 0 : 0 }),
           accelerator: `${isMac ? 'Cmd+Alt' : 'Ctrl+Alt'}+${offset < 0 ? 'Left' : 'Right'}`,

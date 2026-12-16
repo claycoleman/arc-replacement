@@ -40,6 +40,8 @@ export interface TabListenerContext {
   activeId: TabManager['activeId'];
   readonly changed: TabManager['changed'];
   readonly close: TabManager['close'];
+  readonly closeRecentHighlighted: TabManager['closeRecentHighlighted'];
+  readonly finishRecentCycle: TabManager['finishRecentCycle'];
   readonly destroyView: TabManager['destroyView'];
   readonly devToolsEnded: TabManager['devToolsEnded'];
   readonly find: TabManager['find'];
@@ -123,6 +125,8 @@ function listenForInput(c: TabListenerContext, tab: Tab, view: WebContentsView, 
   listen('before-input-event', (_event, input) => {
     const modifier = input.control || input.meta || input.alt || input.shift;
     if (input.type === 'keyDown' && input.key === 'Escape' && !modifier && tab.loading) contents.stop();
+    if (input.type === 'keyDown' && input.control && input.key.toLowerCase() === 'w' && c.closeRecentHighlighted())
+      _event?.preventDefault();
     if (input.type === 'keyDown' && SCROLL_KEYS.has(input.key)) sampleAfterScroll();
   });
   // A left-button drag covers the scrollbar thumb.
@@ -238,6 +242,13 @@ function listenForWindowRequests(c: TabListenerContext, tab: Tab, contents: WebC
     void contents.loadURL(upgraded);
   });
   listen('input-event', (_event, input) => {
+    if (
+      input.type === 'keyUp' &&
+      ['Control', 'ctrl'].includes(
+        (input as { key?: string; keyCode?: string }).key ?? (input as { keyCode?: string }).keyCode ?? '',
+      )
+    )
+      c.finishRecentCycle();
     if (input.type === 'mouseDown') c.options.onPagePress?.();
     if (isActivation(input.type)) {
       tab.activatedAt = Date.now();

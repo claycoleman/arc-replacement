@@ -262,7 +262,7 @@ const HANDLERS: ActionHandlers = {
     w.tabs.reload();
   },
   'resize-split': (w, action) => {
-    w.tabs.resizeSplit(action.index, action.x);
+    w.tabs.resizeSplit(action.index, action.x, action.y);
   },
   'resize-devtools': (w, action) => {
     w.tabs.resizeDevTools(action.position);

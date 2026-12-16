@@ -121,7 +121,6 @@ import { clearSiteData, sharedDomain, siteCookies } from '../privacy/site-data.j
 import { chatgptPrompt, sendChatgptPrompt } from '../address-bar/chatgpt-prompt.js';
 import { EMPTY_HISTORY_INDEX, suggest } from '../address-bar/suggestions.js';
 import { answerFor, conversionOf, type ExchangeRates } from '../address-bar/answers.js';
-import { TAB_CYCLE_WINDOW_MS } from '../tabs/tab-shortcuts.js';
 import { MAX_SPLIT_PANES, TabManager, type CloseApproval, type DetachedTab, type PageReader } from '../tabs/tabs.js';
 import { WindowClose } from './close-windows.js';
 import { resolveInput, withoutHash } from '../address-bar/url.js';
@@ -323,7 +322,6 @@ export class ArchwayWindow {
   private readonly ui: WebContentsView;
   private readonly switcher: WebContentsView;
   private switcherShown = false;
-  private switcherExpiry: NodeJS.Timeout | null = null;
   readonly uiContents: Electron.WebContents;
   readonly floatingChat: FloatingChat;
   private readonly commandHost: CommandBarHost;
@@ -769,6 +767,13 @@ export class ArchwayWindow {
     };
     this.window.on('resize', syncFullScreen);
     this.uiContents.on('input-event', (_event, input) => {
+      if (
+        input.type === 'keyUp' &&
+        ['Control', 'ctrl'].includes(
+          (input as { key?: string; keyCode?: string }).key ?? (input as { keyCode?: string }).keyCode ?? '',
+        )
+      )
+        this.tabs.finishRecentCycle();
       if (input.type === 'mouseDown') this.peek.close();
     });
     this.window.on('blur', () => {
@@ -904,13 +909,9 @@ export class ArchwayWindow {
           this.placeTabSwitcher();
         }
         this.switcher.webContents.send(IpcChannel.state, serialized);
-        if (this.switcherExpiry) clearTimeout(this.switcherExpiry);
-        this.switcherExpiry = setTimeout(() => this.pushState(), TAB_CYCLE_WINDOW_MS + 20);
       } else if (this.switcherShown) {
         this.window.contentView.removeChildView(this.switcher);
         this.switcherShown = false;
-        if (this.switcherExpiry) clearTimeout(this.switcherExpiry);
-        this.switcherExpiry = null;
       }
     });
   };
@@ -1962,6 +1963,15 @@ export class ArchwayWindow {
         break;
       case 'split-left':
         tabs.splitWithNewTab('left');
+        break;
+      case 'split-top':
+        tabs.splitWithNewTab('top');
+        break;
+      case 'split-bottom':
+        tabs.splitWithNewTab('bottom');
+        break;
+      case 'toggle-split-orientation':
+        if (tabs.activeTabId) tabs.toggleSplitOrientation(tabs.activeTabId);
         break;
       case 'close-split-view':
         if (tabs.activeTabId) tabs.unsplit(tabs.activeTabId);

@@ -3,8 +3,6 @@
   import { t } from '../../shared/i18n';
   import Icon from '../ui/Icon.svelte';
 
-  const SWITCHER_MS = 1500;
-
   let {
     switcher,
     tabs,
@@ -13,8 +11,7 @@
     tabs: readonly TabSnapshot[];
   } = $props();
 
-  let visible = $state(false);
-  let timer: ReturnType<typeof setTimeout> | null = null;
+  const visible = true;
 
   const byId = $derived(new Map(tabs.map((tab) => [tab.id, tab])));
   const rows = $derived(
@@ -23,16 +20,6 @@
       return tab ? [tab] : [];
     }),
   );
-
-  $effect(() => {
-    void switcher.at;
-    visible = true;
-    if (timer) clearTimeout(timer);
-    timer = setTimeout(() => (visible = false), Math.max(100, SWITCHER_MS - (Date.now() - switcher.at)));
-    return () => {
-      if (timer) clearTimeout(timer);
-    };
-  });
 </script>
 
 {#if visible && rows.length > 1}

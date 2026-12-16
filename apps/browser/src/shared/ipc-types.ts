@@ -64,8 +64,8 @@ export type UiAction =
   | { type: 'open-tab-menu'; id: TabId }
   | { type: 'move-tab'; id: TabId; toIndex: number }
   | { type: 'move-row'; id: TabId; target: TabId; after: boolean }
-  | { type: 'preview-split'; id: TabId | null; side: 'left' | 'right' }
-  | { type: 'split-tab'; id: TabId; side: 'left' | 'right' }
+  | { type: 'preview-split'; id: TabId | null; side: 'left' | 'right' | 'top' | 'bottom' }
+  | { type: 'split-tab'; id: TabId; side: 'left' | 'right' | 'top' | 'bottom' }
   | { type: 'split-new-tab' }
   | { type: 'split-into'; id: TabId; target: TabId }
   | { type: 'navigate'; input: string }
@@ -74,7 +74,7 @@ export type UiAction =
   | { type: 'go-forward' }
   | { type: 'reload' }
   | { type: 'resize-devtools'; position: number }
-  | { type: 'resize-split'; index: number; x: number }
+  | { type: 'resize-split'; index: number; x: number; y?: number }
   | { type: 'open-dev-menu' }
   | { type: 'dev-command'; id: DevCommandId }
   | { type: 'resize-device'; width: number; height: number }

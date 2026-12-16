@@ -385,6 +385,7 @@ export const en = {
     '{name} matches a known malicious file in {source}. Archway will not open it. The file remains in your download folder; you can delete it there.',
   'window.resizeDevTools': 'Resize developer tools',
   'window.resizeSidebar': 'Resize sidebar',
+  'window.switchSplitDirection': 'Switch split direction',
   'window.resizeSplit': 'Resize split panes',
   'window.unsavedChanges': 'Leave this page?',
   'window.unsavedChangesDetail': 'Changes you made may not be saved.',

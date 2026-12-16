@@ -65,21 +65,19 @@ export function cycleRecentTabs(
   previous: TabCycle | null,
 ): TabCycle | null {
   if (tabs.length < 2 || !tabs.some((tab) => tab.id === activeId)) return null;
+  const candidates = [
+    activeId,
+    ...tabs
+      .filter((tab) => tab.id !== activeId)
+      .sort((a, b) => b.usedAt - a.usedAt)
+      .map((tab) => tab.id),
+  ].slice(0, 5);
   const continuing =
     previous !== null &&
-    now - previous.at < TAB_CYCLE_WINDOW_MS &&
-    previous.ids[previous.index] === activeId &&
-    previous.ids.length === tabs.length &&
-    tabs.every((tab) => previous.ids.includes(tab.id));
-  const ids = continuing
-    ? previous.ids
-    : [
-        activeId,
-        ...tabs
-          .filter((tab) => tab.id !== activeId)
-          .sort((a, b) => b.usedAt - a.usedAt)
-          .map((tab) => tab.id),
-      ];
+    previous.ids[0] === activeId &&
+    previous.ids.length === candidates.length &&
+    candidates.every((id) => previous.ids.includes(id));
+  const ids = continuing ? previous.ids : candidates;
   const count = ids.length;
   const start = continuing ? previous.index : 0;
   return { ids, index: (((start + offset) % count) + count) % count, at: now };

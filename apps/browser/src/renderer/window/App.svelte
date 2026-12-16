@@ -97,6 +97,7 @@
   const fields = new BrowserFields(untrack(() => browser));
   let stateReceived = $state(false);
   let windowWidth = $state(window.innerWidth);
+  let windowHeight = $state(window.innerHeight);
   let requestedAgentWidth = $state(DEFAULT_AGENT_PANEL_WIDTH);
   let AgentPanelComponent: typeof AgentPanel | null = $state(null);
   let agentPanelLoading = $state(false);
@@ -107,7 +108,7 @@
   const activeTabId = $derived(fields.get('activeTabId'));
   const selectedTabIds = $derived(fields.get('selectedTabIds'));
   let pageElement: HTMLElement | undefined = $state();
-  let splitDrop: 'left' | 'right' | null = $state(null);
+  let splitDrop: 'left' | 'right' | 'top' | 'bottom' | null = $state(null);
   const tabGroups = $derived(fields.get('tabGroups') ?? NO_GROUPS);
   const activeTab = $derived(tabs.find((tab) => tab.id === activeTabId) ?? null);
   const developer = $derived(fields.get('developer'));
@@ -140,6 +141,7 @@
   const splitGroups = $derived(fields.get('splitGroups') ?? NO_SPLIT_GROUPS);
   const organizableTabs = $derived(fields.get('organizableTabs') ?? 0);
   const splitWeights = $derived(fields.get('splitWeights'));
+  const splitOrientations = $derived(fields.get('splitOrientations'));
   const liveFolders = $derived(fields.get('liveFolders') ?? NO_LIVE_FOLDERS);
   const footerItems = $derived(fields.get('sidebarFooterItems'));
   const devToolsDivider = $derived(fields.get('devToolsDivider'));
@@ -320,19 +322,27 @@
     const groupIndex = splitGroups.findIndex((group) => group.includes(activeTabId));
     const ids: (string | null)[] = [...(splitGroups[groupIndex] ?? [activeTabId])];
     const weights = splitDrop ? undefined : (splitWeights?.[groupIndex] ?? undefined);
-    if (splitDrop === 'left') ids.unshift(null);
-    else if (splitDrop === 'right') ids.push(null);
+    const orientation = splitOrientations?.[groupIndex] ?? 'columns';
+    if (splitDrop === 'left' || splitDrop === 'top') ids.unshift(null);
+    else if (splitDrop === 'right' || splitDrop === 'bottom') ids.push(null);
     if (ids.length < 2) return [];
     const bounds = {
       x: pageLeft,
-      y: 0,
+      y: chromeHeight,
       width: Math.max(0, windowWidth - pageLeft + (panelReflow ? 0 : panelSlide) - pageRightInset - agentReservedWidth),
-      height: 0,
+      height: Math.max(0, windowHeight - chromeHeight - 7),
     };
     return ids.map((id, index) => {
-      const { x, width } = slotRect(bounds, { index, count: ids.length, weights });
-      return { tab: tabs.find((tab) => tab.id === id) ?? null, x, width };
+      const rect = slotRect(bounds, { index, count: ids.length, weights, orientation });
+      return { tab: tabs.find((tab) => tab.id === id) ?? null, orientation, ...rect };
     });
+  });
+  const toolbarPanes = $derived.by(() => {
+    if (!splitPanes.some((pane) => pane.orientation === 'rows')) return splitPanes;
+    const first = splitPanes[0];
+    if (!first) return splitPanes;
+    const width = first.width / splitPanes.length;
+    return splitPanes.map((pane, index) => ({ ...pane, x: first.x + width * index, width }));
   });
   // Like Arc, a split keeps the sidebar address, which follows the focused pane.
   const toolbarHidden = $derived(addressInSidebar && !collapsed);
@@ -401,7 +411,10 @@
 </script>
 
 <svelte:window
-  onresize={() => (windowWidth = window.innerWidth)}
+  onresize={() => {
+    windowWidth = window.innerWidth;
+    windowHeight = window.innerHeight;
+  }}
   onpointermove={(event) => sidebarPeek.pointerAt(event.clientX < shownWidth || event.buttons !== 0)}
   onpointerup={(event) => sidebarPeek.pointerAt(event.clientX < shownWidth)}
 />
@@ -469,7 +482,7 @@
         role="separator"
         aria-orientation="vertical"
         aria-label={t('window.resizeSidebar')}
-        style:left="{shownWidth - 2}px"
+        style:left="{shownWidth - 6}px"
         onpointerdown={pressSidebarResize}
         onpointermove={moveSidebarResize}
         onpointerup={releaseSidebarResize}
@@ -482,7 +495,7 @@
       <Toolbar
         sidebarMenu={sidebarVisible && !tucked}
         panelCollapsed={collapsed}
-        panes={splitPanes}
+        panes={toolbarPanes}
         {developer}
         modeSwitch={browser.modeSwitch ?? false}
         bookmarksPanelOpen={bookmarksVisible}
@@ -555,7 +568,8 @@
         class="pane-ring"
         style:left="{pane.x}px"
         style:width="{pane.width}px"
-        style:top={toolbarHidden ? `${chromeHeight}px` : undefined}
+        style:top="{pane.y}px"
+        style:height="{pane.height}px"
         aria-hidden="true"
       ></div>
     {/if}
@@ -565,9 +579,12 @@
       <div
         class="split-divider"
         role="separator"
-        aria-orientation="vertical"
+        aria-orientation={pane.orientation === 'rows' ? 'horizontal' : 'vertical'}
         aria-label={t('window.resizeSplit')}
-        style:left="{pane.x + pane.width}px"
+        class:rows={pane.orientation === 'rows'}
+        style:left={pane.orientation === 'rows' ? `${pane.x}px` : `${pane.x + pane.width}px`}
+        style:top={pane.orientation === 'rows' ? `${pane.y + pane.height}px` : undefined}
+        style:width={pane.orientation === 'rows' ? `${pane.width}px` : undefined}
         onpointerdown={(event) => {
           if (event.button !== 0) return;
           event.preventDefault();
@@ -575,7 +592,7 @@
         }}
         onpointermove={(event) => {
           if (event.currentTarget.hasPointerCapture(event.pointerId))
-            window.archway.send({ type: 'resize-split', index, x: event.clientX });
+            window.archway.send({ type: 'resize-split', index, x: event.clientX, y: event.clientY });
         }}
         onpointerup={(event) => event.currentTarget.releasePointerCapture(event.pointerId)}
       ></div>
@@ -602,7 +619,14 @@
       ></div>
     {/each}
     <div class="viewport" aria-hidden="true">
-      {#if splitDrop}<div class="split-drop" class:left={splitDrop === 'left'}></div>{/if}
+      {#if splitDrop}
+        <div
+          class="split-drop"
+          class:left={splitDrop === 'left'}
+          class:top={splitDrop === 'top'}
+          class:bottom={splitDrop === 'bottom'}
+        ></div>
+      {/if}
       {#if device}
         {#if !device.resizable}
           <div
@@ -749,7 +773,7 @@
   }
 
   :global(.shell.unfocused .panel) {
-    opacity: 0.78;
+    filter: brightness(0.84) saturate(0.92);
   }
 
   .sidebar-resize {
@@ -886,8 +910,6 @@
   /* Outside the toolbar on purpose: a ring inside its drag region would turn page clicks into window drags. */
   .pane-ring {
     position: fixed;
-    top: var(--card-top);
-    bottom: 7px;
     z-index: var(--z-raised);
     border-radius: var(--radius-lg);
     box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--accent) 70%, transparent);
@@ -902,6 +924,19 @@
     width: 6px;
     cursor: col-resize;
     -webkit-app-region: no-drag;
+  }
+
+  .split-divider.rows {
+    top: auto;
+    bottom: auto;
+    width: auto;
+    height: 6px;
+    cursor: row-resize;
+  }
+
+  .split-divider.rows::after {
+    width: 32px;
+    height: 2px;
   }
 
   .split-divider::after {
@@ -955,6 +990,22 @@
 
   .split-drop.left {
     inset: 0 50% 0 0;
+  }
+
+  .split-drop.top {
+    inset: 0 0 50% 0;
+  }
+
+  .split-drop.bottom {
+    inset: 50% 0 0 0;
+  }
+
+  .split-drop.top {
+    inset: 0 0 50% 0;
+  }
+
+  .split-drop.bottom {
+    inset: 50% 0 0 0;
   }
 
   .viewport {

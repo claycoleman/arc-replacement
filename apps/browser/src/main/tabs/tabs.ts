@@ -60,7 +60,7 @@ import { AutoReloader } from './auto-reload.js';
 import { shouldDiscard, type DiscardCandidate } from './memory-saver.js';
 import { PagePlacement, devToolsSizeAt, type PaneSlot } from './page-placement.js';
 import { DOCK_SIDE_HOOK, dockSideFromMessage } from './devtools-dock.js';
-import { resizeWeights } from '../../shared/split-layout.js';
+import { resizeWeights, SPLIT_GAP, type SplitOrientation } from '../../shared/split-layout.js';
 import { organizeTabs, type OpenedBy, type OrganizeGroup, type OrganizeMotion } from '../../shared/tab-organize.js';
 import { CoUse } from './co-use.js';
 import type { PersistChange, SavedGroups, SavedTab, SavedWindow } from './persistence.js';
@@ -86,7 +86,7 @@ import type { ElementSelection } from '../agent-bridge/selection.js';
 import { episodePreview } from '../agent-bridge/timeline.js';
 import { PAGE_TEXT_SCRIPT, PAGE_TEXT_WORLD_ID, parsePageText, type PageText } from '../agent-bridge/page-text.js';
 import { playwrightTest } from '../agent-bridge/playwright.js';
-import { cycleRecentTabs, TAB_CYCLE_WINDOW_MS, tabForShortcut, tabListOrder, type TabCycle } from './tab-shortcuts.js';
+import { cycleRecentTabs, tabForShortcut, tabListOrder, type TabCycle } from './tab-shortcuts.js';
 import { READING_LIST_URL } from '../../shared/reading-list.js';
 import type { MediaInfo, MediaSkip } from '../../shared/sidebar-widgets.js';
 import {
@@ -216,7 +216,7 @@ interface GroupState {
 }
 
 export const MAX_SPLIT_PANES = 4;
-export type SplitSide = 'left' | 'right';
+export type SplitSide = 'left' | 'right' | 'top' | 'bottom';
 export type CloseApproval = () => boolean;
 // Asked when a page gives no answer to the close check; true discards the page.
 export type UnresponsivePage = (title: string) => Promise<boolean>;
@@ -256,6 +256,7 @@ export class TabManager {
   private fullScreenId: TabId | null = null;
   private splitPreview: SplitSide | null = null;
   private readonly splitWeights = new WeakMap<TabId[], number[]>();
+  private readonly splitOrientations = new WeakMap<TabId[], SplitOrientation>();
   private readonly autoReloader = new AutoReloader(() => this.tabs);
   private readonly freezer: TabFreezer;
   private readonly translation: TabTranslation;
@@ -437,6 +438,7 @@ export class TabManager {
     | 'splitTabIds'
     | 'splitGroups'
     | 'splitWeights'
+    | 'splitOrientations'
     | 'tabGroups'
     | 'tabSwitcher'
     | 'device'
@@ -454,15 +456,15 @@ export class TabManager {
       splitTabIds: this.splits.flat(),
       splitGroups: this.splits.map((split) => [...split]),
       splitWeights: this.splits.map((split) => this.splitWeights.get(split) ?? null),
+      splitOrientations: this.splits.map((split) => this.splitOrientations.get(split) ?? 'columns'),
       tabGroups: this.groupView(),
-      tabSwitcher:
-        this.recentCycle && Date.now() - this.recentCycle.at < TAB_CYCLE_WINDOW_MS
-          ? {
-              tabIds: this.recentCycle.ids.slice(0, 5),
-              activeTabId: this.recentCycle.ids[this.recentCycle.index],
-              at: this.recentCycle.at,
-            }
-          : null,
+      tabSwitcher: this.recentCycle
+        ? {
+            tabIds: this.recentCycle.ids.slice(0, 5),
+            activeTabId: this.recentCycle.ids[this.recentCycle.index],
+            at: this.recentCycle.at,
+          }
+        : null,
       device: this.placement.deviceFrame(this.active()),
       devToolsDivider: this.devToolsDivider,
       zoom: contents ? contents.getZoomFactor() : 1,
@@ -655,7 +657,13 @@ export class TabManager {
     if (!this.activeId || !this.canSplitWithActive(id)) return;
     const current = this.splitOf(this.activeId) ?? [this.activeId];
     this.splitPreview = null;
-    this.split(side === 'left' ? [id, ...current] : [...current, id], true);
+    const before = side === 'left' || side === 'top';
+    this.split(before ? [id, ...current] : [...current, id], true);
+    const split = this.splitOf(id);
+    if (split && (side === 'top' || side === 'bottom')) {
+      this.splitOrientations.set(split, 'rows');
+      for (const shown of this.shown) if (shown.view) void this.placement.place(shown, shown.view, true);
+    }
   }
 
   splitInto(id: TabId, target: TabId): void {
@@ -666,7 +674,7 @@ export class TabManager {
     this.split([...current, id], true);
   }
 
-  splitWithNewTab(side: 'left' | 'right' = 'right'): void {
+  splitWithNewTab(side: 'left' | 'right' | 'top' | 'bottom' = 'right'): void {
     const active = this.activeId;
     if (!active) return;
     if (this.splitOf(active)) {
@@ -680,7 +688,10 @@ export class TabManager {
   }
 
   previewSplit(id: TabId | null, side: unknown): void {
-    const next = id && this.canSplitWithActive(id) ? (side === 'left' ? 'left' : 'right') : null;
+    const next =
+      id && this.canSplitWithActive(id) && ['left', 'right', 'top', 'bottom'].includes(String(side))
+        ? (side as SplitSide)
+        : null;
     if (next === this.splitPreview) return;
     this.splitPreview = next;
     for (const tab of this.shown) if (tab.view) void this.placement.place(tab, tab.view, true);
@@ -721,6 +732,20 @@ export class TabManager {
     return id ? this.splits.find((split) => split.includes(id)) : undefined;
   }
 
+  splitOrientation(id: TabId | null): SplitOrientation {
+    const split = this.splitOf(id);
+    return (split && this.splitOrientations.get(split)) ?? 'columns';
+  }
+
+  toggleSplitOrientation(id: TabId): boolean {
+    const split = this.splitOf(id);
+    if (!split) return false;
+    this.splitOrientations.set(split, this.splitOrientation(id) === 'columns' ? 'rows' : 'columns');
+    for (const shown of this.shown) if (shown.view) void this.placement.place(shown, shown.view, true);
+    this.changed(true);
+    return true;
+  }
+
   private leaveSplit(id: TabId): TabId | null {
     const split = this.splitOf(id);
     if (!split) return null;
@@ -747,8 +772,10 @@ export class TabManager {
     const count = visible.length + (preview ? 1 : 0);
     const weights = preview ? undefined : this.splitWeights.get(visible);
     if (count < 2 || index < 0) return null;
-    const slot = { index: index + (preview === 'left' ? 1 : 0), count };
-    return weights ? { ...slot, weights } : slot;
+    const slot = { index: index + (preview === 'left' || preview === 'top' ? 1 : 0), count };
+    const orientation =
+      preview === 'top' || preview === 'bottom' ? 'rows' : (this.splitOrientations.get(visible) ?? 'columns');
+    return { ...(weights ? { ...slot, weights } : slot), orientation };
   }
 
   private showVisible(): void {
@@ -2243,12 +2270,23 @@ export class TabManager {
     contents.inspectElement(x, y);
   }
 
-  resizeSplit(index: number, x: number): void {
+  resizeSplit(index: number, x: number, y?: number): void {
     const split = this.splitOf(this.activeId);
-    if (!split || !Number.isInteger(index) || index < 0 || index >= split.length - 1 || !Number.isFinite(x)) return;
+    if (!split || !Number.isInteger(index) || index < 0 || index >= split.length - 1) return;
+    const orientation = this.splitOrientations.get(split) ?? 'columns';
+    const position = orientation === 'rows' ? y : x;
+    if (!Number.isFinite(position)) return;
     this.splitWeights.set(
       split,
-      resizeWeights(this.placement.bounds, this.splitWeights.get(split), split.length, index, x),
+      resizeWeights(
+        this.placement.bounds,
+        this.splitWeights.get(split),
+        split.length,
+        index,
+        position!,
+        SPLIT_GAP,
+        orientation,
+      ),
     );
     for (const shown of this.shown) if (shown.view) void this.placement.place(shown, shown.view, true);
     this.changed();
@@ -2324,7 +2362,29 @@ export class TabManager {
       usedAt: visible.includes(tab.id) ? Infinity : (this.lastShown.get(tab) ?? 0),
     }));
     this.recentCycle = cycleRecentTabs(tabs, this.activeId, offset, Date.now(), this.recentCycle);
-    if (this.recentCycle) this.activate(this.recentCycle.ids[this.recentCycle.index]);
+    this.changed();
+  }
+
+  finishRecentCycle(): boolean {
+    const cycle = this.recentCycle;
+    if (!cycle) return false;
+    this.recentCycle = null;
+    const id = cycle.ids[cycle.index];
+    if (id && this.find(id)) this.activate(id);
+    else this.changed();
+    return true;
+  }
+
+  closeRecentHighlighted(): boolean {
+    const cycle = this.recentCycle;
+    const id = cycle?.ids[cycle.index];
+    if (!cycle || !id || !this.find(id)) return false;
+    this.close(id);
+    cycle.ids.splice(cycle.index, 1);
+    if (!cycle.ids.length) this.recentCycle = null;
+    else cycle.index %= cycle.ids.length;
+    this.changed();
+    return true;
   }
 
   restore(session: SavedWindow, url?: string, space?: string): void {
@@ -2337,6 +2397,14 @@ export class TabManager {
       const tab = this.createRecord(saved);
       if (!ids.includes(tab.space)) tab.space = DEFAULT_SPACE_ID;
       this.tabs.push(tab);
+    }
+    for (const saved of session.splits ?? []) {
+      const ids = Array.isArray(saved.ids) ? saved.ids.filter((id) => this.find(id)) : [];
+      if (ids.length < 2 || ids.some((id) => this.splitOf(id))) continue;
+      this.splits.push(ids);
+      if (saved.orientation === 'rows') this.splitOrientations.set(ids, 'rows');
+      if (Array.isArray(saved.weights) && saved.weights.length === ids.length && saved.weights.every(Number.isFinite))
+        this.splitWeights.set(ids, saved.weights);
     }
     for (const tab of this.tabs) if (tab.openedBy && !this.find(tab.openedBy.id)) tab.openedBy = null;
     const active = session.activeTabId ? this.find(session.activeTabId) : undefined;
@@ -2560,6 +2628,15 @@ export class TabManager {
         link: tab.link,
         inactiveSince: this.isVisible(tab) ? Date.now() : tab.inactiveSince,
       })),
+      ...(this.splits.some((split) => split.every((id) => kept.some((tab) => tab.id === id))) && {
+        splits: this.splits
+          .filter((split) => split.every((id) => kept.some((tab) => tab.id === id)))
+          .map((split) => ({
+            ids: [...split],
+            orientation: this.splitOrientations.get(split) ?? 'columns',
+            ...(this.splitWeights.get(split) && { weights: this.splitWeights.get(split) }),
+          })),
+      }),
       ...groupsOf(only ?? DEFAULT_SPACE_ID),
       ...(only === undefined && Object.keys(spaceGroups).length && { spaceGroups }),
       ...(only === undefined && seeded.length && { seededSpaces: seeded }),
@@ -3064,6 +3141,8 @@ export class TabManager {
       },
       changed: (...args) => manager.changed(...args),
       close: (...args) => manager.close(...args),
+      closeRecentHighlighted: () => manager.closeRecentHighlighted(),
+      finishRecentCycle: () => manager.finishRecentCycle(),
       destroyView: (...args) => manager.destroyView(...args),
       devToolsEnded: (...args) => manager.devToolsEnded(...args),
       find: (...args) => manager.find(...args),

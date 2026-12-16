@@ -361,10 +361,12 @@ test('recent tab cycling exposes a five-tab visual switcher snapshot', () => {
     { id: 'c', url: 'https://c.example/' },
   ]);
   m.selectRecent(1);
-  assert.equal(m.activeTabId, 'b');
+  assert.equal(m.activeTabId, 'a');
   assert.equal(m.state().tabSwitcher.activeTabId, 'b');
   assert.deepEqual(m.state().tabSwitcher.tabIds.slice(0, 2), ['a', 'b']);
   assert.ok(m.state().tabSwitcher.tabIds.length <= 5);
+  m.finishRecentCycle();
+  assert.equal(m.activeTabId, 'b');
 });
 
 test('modifier-clicking a pinned-away tab resets it and opens the stray page in a new tab', () => {
@@ -412,4 +414,23 @@ test('an archived tab restore follows a matching Air Traffic Control route inste
   m.reopenClosed();
   assert.equal(m.find(m.activeTabId).space, 'home');
   assert.equal(m.state().activeSpaceId, 'home');
+});
+
+test('the recent switcher moves only its highlight until Ctrl is released', () => {
+  const { manager: m } = fixture();
+  populate(m, [
+    { id: 'a', url: 'https://a.example/', space: 'work' },
+    { id: 'b', url: 'https://b.example/', space: 'work' },
+    { id: 'c', url: 'https://c.example/', space: 'work' },
+  ]);
+  m.activate('c');
+  m.selectRecent(1);
+  assert.equal(m.activeTabId, 'c');
+  const first = m.state().tabSwitcher.activeTabId;
+  m.selectRecent(1);
+  assert.equal(m.activeTabId, 'c');
+  assert.notEqual(m.state().tabSwitcher.activeTabId, first);
+  const highlighted = m.state().tabSwitcher.activeTabId;
+  assert.equal(m.finishRecentCycle(), true);
+  assert.equal(m.activeTabId, highlighted);
 });

@@ -69,7 +69,7 @@
   }: {
     sidebarMenu?: boolean;
     panelCollapsed?: boolean;
-    panes?: { tab: TabSnapshot | null; x: number; width: number }[];
+    panes?: { tab: TabSnapshot | null; x: number; width: number; orientation?: 'columns' | 'rows' }[];
     leadingWidth?: number;
     span?: boolean;
     activeTab: TabSnapshot | null;
@@ -406,6 +406,17 @@
             {#if tab.id === activeTab?.id && tab.prompt}<PromptChip badge={tab.prompt} />{/if}
             {#if tab.id === activeTab?.id}<PageActions {tab} />{/if}
           </div>
+          {#if tab.id === activeTab?.id}
+            <IconButton
+              size="lg"
+              variant="surface"
+              tone="muted"
+              icon="split"
+              label={t('window.switchSplitDirection')}
+              title={t('window.switchSplitDirection')}
+              onclick={() => send({ type: 'dev-command', id: 'toggle-split-orientation' })}
+            />
+          {/if}
           <IconButton
             size="lg"
             variant="surface"

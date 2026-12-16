@@ -392,6 +392,7 @@ export const tr: Record<MessageKey, string> = {
     '{name}, {source} listesindeki bilinen bir zararlı dosyayla eşleşiyor. Archway bu dosyayı açmayacak. Dosya indirme klasöründe kalır; oradan silebilirsiniz.',
   'window.resizeDevTools': 'Geliştirici araçlarını yeniden boyutlandır',
   'window.resizeSidebar': 'Kenar çubuğunu yeniden boyutlandır',
+  'window.switchSplitDirection': 'Bölme yönünü değiştir',
   'window.resizeSplit': 'Bölünmüş yarıları yeniden boyutlandır',
   'window.unsavedChanges': 'Bu sayfadan ayrılmak istiyor musunuz?',
   'window.unsavedChangesDetail': 'Yaptığınız değişiklikler kaydedilmemiş olabilir.',

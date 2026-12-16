@@ -1,7 +1,7 @@
 import type { TabId, TabSnapshot, UiAction } from '../../shared/types';
 
 export type DragGroup = 'pinned' | 'listed';
-export type SplitSide = 'left' | 'right';
+export type SplitSide = 'left' | 'right' | 'top' | 'bottom';
 
 export interface TabDragHost {
   tabs(): TabSnapshot[];
@@ -299,6 +299,9 @@ export class TabDrag {
     const { x, y } = this.#pointer;
     if (!this.#press || this.#press.id === this.#host.activeTabId() || !page) return null;
     if (x < page.left || x > page.right || y < page.top || y > page.bottom) return null;
+    const horizontal = Math.abs(x - (page.left + page.width / 2)) / Math.max(1, page.width / 2);
+    const vertical = Math.abs(y - (page.top + page.height / 2)) / Math.max(1, page.height / 2);
+    if (vertical > horizontal) return y < page.top + page.height / 2 ? 'top' : 'bottom';
     return x < page.left + page.width / 2 ? 'left' : 'right';
   }
 

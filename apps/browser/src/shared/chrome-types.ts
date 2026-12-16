@@ -74,6 +74,7 @@ export interface BrowserState {
   splitTabIds: TabId[];
   splitGroups?: TabId[][];
   splitWeights?: (number[] | null)[];
+  splitOrientations?: (import('./split-layout').SplitOrientation | null)[];
   devToolsDivider?: {
     x: number;
     y: number;

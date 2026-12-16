@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import shortcuts from '../../../dist/main/tabs/tab-shortcuts.js';
 
-const { cycleRecentTabs, tabForShortcut, tabListOrder, TAB_CYCLE_WINDOW_MS } = shortcuts;
+const { cycleRecentTabs, tabForShortcut, tabListOrder } = shortcuts;
 
 test('next tab goes to the most recently used tab, not the next one in the list', () => {
   const used = [
@@ -16,24 +16,30 @@ test('next tab goes to the most recently used tab, not the next one in the list'
   assert.equal(previous.ids[previous.index], 'b');
 });
 
-test('quick repeated presses go further back and a pause starts over', () => {
+test('repeated presses go further back for as long as Ctrl stays held', () => {
   const used = [
     { id: 'a', usedAt: Infinity },
     { id: 'b', usedAt: 1 },
     { id: 'c', usedAt: 3 },
   ];
   const first = cycleRecentTabs(used, 'a', 1, 0, null);
-  const second = cycleRecentTabs(used, 'c', 1, 100, first);
+  const second = cycleRecentTabs(used, 'a', 1, 5000, first);
   assert.equal(second.ids[second.index], 'b');
-  const back = cycleRecentTabs(used, 'b', -1, 200, second);
+  const back = cycleRecentTabs(used, 'a', -1, 9000, second);
   assert.equal(back.ids[back.index], 'c');
-  const afterPause = [
-    { id: 'a', usedAt: 5 },
-    { id: 'b', usedAt: 4 },
-    { id: 'c', usedAt: Infinity },
+});
+
+test('recent cycling is capped at the five most recent tabs', () => {
+  const used = [
+    { id: 'active', usedAt: Infinity },
+    ...Array.from({ length: 8 }, (_, index) => ({ id: `t${index}`, usedAt: 8 - index })),
   ];
-  const later = cycleRecentTabs(afterPause, 'c', 1, 200 + TAB_CYCLE_WINDOW_MS, back);
-  assert.equal(later.ids[later.index], 'a');
+  const cycle = cycleRecentTabs(used, 'active', 1, 0, null);
+  assert.deepEqual(cycle.ids, ['active', 't0', 't1', 't2', 't3']);
+  const fifth = [1, 2, 3].reduce((state) => cycleRecentTabs(used, 'active', 1, 0, state), cycle);
+  assert.equal(fifth.ids[fifth.index], 't3');
+  const wrapped = cycleRecentTabs(used, 'active', 1, 0, fifth);
+  assert.equal(wrapped.ids[wrapped.index], 'active');
 });
 
 test('recent cycling needs a second tab and a known active tab', () => {
