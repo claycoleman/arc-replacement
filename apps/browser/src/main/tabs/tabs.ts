@@ -237,6 +237,10 @@ type PickOutcome =
   | { status: 'referenced'; tabId: TabId; reference: ReferenceCapture }
   | { status: 'cancelled' | 'failed' | 'agent-off' | 'not-local' };
 
+type UndoAction =
+  | { type: 'order'; order: Tab[]; openedPinned: [TabId, TabId | null][] }
+  | { type: 'closed'; count: number; before: number };
+
 export class TabManager {
   private readonly tabs: Tab[] = [];
   private activeId: TabId | null = null;
@@ -258,6 +262,10 @@ export class TabManager {
   private splitPreview: SplitSide | null = null;
   private readonly splitWeights = new WeakMap<TabId[], number[]>();
   private readonly splitOrientations = new WeakMap<TabId[], SplitOrientation>();
+  private readonly undoStack: UndoAction[] = [];
+  private undoChordAt = 0;
+  private readonly closedSplitInfo = new Map<TabId, { group: string; orientation: SplitOrientation }>();
+  private readonly restoredSplitGroups = new Map<string, { id: TabId; order: number }[]>();
   private readonly autoReloader = new AutoReloader(() => this.tabs);
   private readonly freezer: TabFreezer;
   private readonly translation: TabTranslation;
@@ -1150,10 +1158,16 @@ export class TabManager {
 
   async cleanTabs(): Promise<boolean> {
     const targets = this.cleanableTabs();
-    return this.closeGroup(targets, undefined, () => {
+    const before = this.options.closed.length;
+    const closed = await this.closeGroup(targets, undefined, () => {
       const current = this.cleanableTabs();
       return current.length === targets.length && current.every((tab, index) => tab === targets[index]);
     });
+    if (closed && targets.length > 0) {
+      this.undoStack.push({ type: 'closed', count: targets.length, before });
+      if (this.undoStack.length > 50) this.undoStack.shift();
+    }
+    return closed;
   }
 
   duplicate(id: TabId): TabId | null {
@@ -1275,6 +1289,16 @@ export class TabManager {
     this.selected.delete(id);
     if (this.selectionAnchor === id) this.selectionAnchor = null;
     const { pinnedUrl } = this.tabs[index];
+    const splitBeforeClose = this.splitOf(id);
+    let splitInfo = this.closedSplitInfo.get(id);
+    if (splitBeforeClose && splitBeforeClose.length > 1) {
+      splitInfo ??= {
+        group: randomUUID(),
+        orientation: this.splitOrientations.get(splitBeforeClose) ?? 'columns',
+      };
+      for (const member of splitBeforeClose) this.closedSplitInfo.set(member, splitInfo);
+    }
+    const splitOrder = splitBeforeClose?.indexOf(id);
     const partner = this.leaveSplit(id);
     const neighbor = this.listNeighbor(id);
     if (pinnedUrl) {
@@ -1287,7 +1311,15 @@ export class TabManager {
     this.coUse.forget(tab.id);
 
     if (!tab.isPrivate) {
-      this.options.closed.push({ ...savedTab(tab), closedAt: Date.now() });
+      this.options.closed.push({
+        ...savedTab(tab),
+        closedAt: Date.now(),
+        ...(splitInfo && {
+          splitGroup: splitInfo.group,
+          splitOrientation: splitInfo.orientation,
+          ...(typeof splitOrder === 'number' && splitOrder >= 0 && { splitOrder }),
+        }),
+      });
       if (this.options.closed.length > MAX_CLOSED_TABS) this.options.closed.shift();
       this.options.onClosedChanged?.();
     }
@@ -1327,6 +1359,25 @@ export class TabManager {
     const space = preferred && this.spaceIds().includes(preferred) ? preferred : this.space;
     const tab = this.createRecord({ ...saved, id: undefined, space });
     this.insertAfterActive(tab);
+    if (saved.splitGroup) {
+      const members = this.restoredSplitGroups.get(saved.splitGroup) ?? [];
+      members.push({ id: tab.id, order: saved.splitOrder ?? members.length });
+      this.restoredSplitGroups.set(saved.splitGroup, members);
+      if (!this.options.closed.some((entry) => entry.splitGroup === saved.splitGroup)) {
+        const ids = members.toSorted((a, b) => a.order - b.order).map((member) => member.id);
+        if (ids.length > 1) {
+          this.split(ids);
+          const restored = this.splitOf(ids[0]);
+          if (restored && saved.splitOrientation) {
+            this.splitOrientations.set(restored, saved.splitOrientation);
+            for (const shown of this.shown) if (shown.view) void this.placement.place(shown, shown.view, true);
+          }
+        }
+        this.restoredSplitGroups.delete(saved.splitGroup);
+        for (const [oldId, info] of this.closedSplitInfo)
+          if (info.group === saved.splitGroup) this.closedSplitInfo.delete(oldId);
+      }
+    }
     this.activate(tab.id);
   }
 
@@ -1409,6 +1460,38 @@ export class TabManager {
       .catch(() => {});
   }
 
+  private rememberOrder(): void {
+    this.undoStack.push({
+      type: 'order',
+      order: [...this.tabs],
+      openedPinned: [...this.openedPinned],
+    });
+    if (this.undoStack.length > 50) this.undoStack.shift();
+  }
+
+  browserUndoChord(now = Date.now()): boolean {
+    const second = now - this.undoChordAt < 1200;
+    this.undoChordAt = second ? 0 : now;
+    return second;
+  }
+
+  undo(): boolean {
+    const action = this.undoStack.pop();
+    if (!action) return false;
+    if (action.type === 'closed') {
+      if (this.options.closed.length !== action.before + action.count) return false;
+      for (let index = 0; index < action.count; index++) this.reopenClosed();
+      return true;
+    }
+    const ordered = action.order.filter((tab) => this.tabs.includes(tab));
+    if (ordered.length !== action.order.length) return false;
+    this.tabs.splice(0, this.tabs.length, ...ordered, ...this.tabs.filter((tab) => !ordered.includes(tab)));
+    this.openedPinned.clear();
+    for (const [id, anchor] of action.openedPinned) this.openedPinned.set(id, anchor);
+    this.changed(true);
+    return true;
+  }
+
   move(id: TabId, toIndex: number): void {
     const here = this.here;
     const from = here.findIndex((tab) => tab.id === id);
@@ -1421,6 +1504,7 @@ export class TabManager {
       return;
     const split = this.splitOf(id);
     if (split && split.length > 1) for (const member of split) if (!selected.includes(member)) selected.push(member);
+    this.rememberOrder();
     const ordered = moveTabSelection(here, selected, id, toIndex);
     const slots = this.tabs.flatMap((tab, index) => (tab.space === this.space ? [index] : []));
     slots.forEach((slot, index) => (this.tabs[slot] = ordered[index]));
@@ -1437,6 +1521,7 @@ export class TabManager {
     if (!order.includes(id) || !order.includes(target) || moving.has(target)) return;
     const rest = order.filter((item) => !moving.has(item));
     rest.splice(rest.indexOf(target) + (after ? 1 : 0), 0, ...order.filter((item) => moving.has(item)));
+    this.rememberOrder();
     const rank = new Map(rest.map((item, index) => [item, index]));
     const slots = this.tabs.flatMap((tab, index) => ((!tab.pinnedUrl || tab.group) && rank.has(tab.id) ? [index] : []));
     const sorted = slots.map((slot) => this.tabs[slot]).sort((a, b) => rank.get(a.id)! - rank.get(b.id)!);
@@ -3161,6 +3246,8 @@ export class TabManager {
         manager.activeId = value;
       },
       changed: (...args) => manager.changed(...args),
+      browserUndoChord: (...args) => manager.browserUndoChord(...args),
+      undo: () => manager.undo(),
       close: (...args) => manager.close(...args),
       closeRecentHighlighted: () => manager.closeRecentHighlighted(),
       finishRecentCycle: () => manager.finishRecentCycle(),

@@ -18,6 +18,7 @@ import {
   type WebContents,
 } from 'electron';
 import { watchInterfaceBridge } from './interface-bridge.js';
+import { raiseToTop } from './overlay-view.js';
 import { getLocale, t } from '../../shared/i18n.js';
 import { loadRenderer } from '../app/dev-renderer.js';
 import { preloadPath, rendererPath } from '../app/paths.js';
@@ -322,8 +323,9 @@ export class ArchwayWindow {
   private readonly responsiveScans = new Map<string, ResponsiveScanManager>();
   private selectingAgentDirectory = false;
   private readonly ui: WebContentsView;
-  private readonly switcher: WebContentsView;
+  readonly switcher: WebContentsView;
   private switcherShown = false;
+  private sidebarResize: { view: WebContentsView; startX: number; width: number } | null = null;
   readonly uiContents: Electron.WebContents;
   readonly floatingChat: FloatingChat;
   private readonly commandHost: CommandBarHost;
@@ -923,7 +925,9 @@ export class ArchwayWindow {
           this.window.contentView.addChildView(this.switcher);
           this.switcherShown = true;
           this.placeTabSwitcher();
+          raiseToTop(this.window, this.switcher);
         }
+        raiseToTop(this.window, this.switcher);
         this.switcher.webContents.send(IpcChannel.state, serialized);
       } else if (this.switcherShown) {
         this.window.contentView.removeChildView(this.switcher);
@@ -3109,6 +3113,45 @@ export class ArchwayWindow {
     this.agentControl.layout();
     this.placeTabSwitcher();
     return radius;
+  }
+
+  beginSidebarResize(x: number): void {
+    this.endSidebarResize(x);
+    if (this.window.isDestroyed()) return;
+    const view = new WebContentsView({
+      webPreferences: {
+        preload: preloadPath('preload'),
+        sandbox: true,
+        contextIsolation: true,
+        nodeIntegration: false,
+        focusOnNavigation: false,
+      },
+    });
+    view.setBackgroundColor('#00000000');
+    view.webContents.on('will-navigate', (event) => event.preventDefault());
+    view.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+    const { width, height } = this.window.getContentBounds();
+    view.setBounds({ x: 0, y: 0, width, height });
+    this.window.contentView.addChildView(view);
+    this.sidebarResize = { view, startX: x, width: this.app.settings.get().sidebarWidth };
+    void loadRenderer(view.webContents, rendererPath('resize.html'), { lang: getLocale() });
+  }
+
+  moveSidebarResize(x: number): void {
+    const resize = this.sidebarResize;
+    if (!resize) return;
+    const width = Math.round(Math.min(320, Math.max(160, resize.width + x - resize.startX)));
+    if (width !== this.app.settings.get().sidebarWidth) this.app.updateSettings({ sidebarWidth: width });
+  }
+
+  endSidebarResize(x: number): void {
+    const resize = this.sidebarResize;
+    if (!resize) return;
+    this.moveSidebarResize(x);
+    this.sidebarResize = null;
+    if (!this.window.isDestroyed() && this.window.contentView.children.includes(resize.view))
+      this.window.contentView.removeChildView(resize.view);
+    if (!resize.view.webContents.isDestroyed()) resize.view.webContents.close();
   }
 
   private placeTabSwitcher(): void {

@@ -37,6 +37,8 @@ export function focusNewTabSearch(contents: WebContents): void {
 // What the page listeners reach inside a TabManager. The manager builds it once and keeps it current.
 export interface TabListenerContext {
   readonly active: TabManager['active'];
+  readonly browserUndoChord: TabManager['browserUndoChord'];
+  readonly undo: TabManager['undo'];
   activeId: TabManager['activeId'];
   readonly changed: TabManager['changed'];
   readonly close: TabManager['close'];
@@ -127,6 +129,17 @@ function listenForInput(c: TabListenerContext, tab: Tab, view: WebContentsView, 
     if (input.type === 'keyDown' && input.key === 'Escape' && !modifier && tab.loading) contents.stop();
     if (input.type === 'keyDown' && input.control && input.key.toLowerCase() === 'w' && c.closeRecentHighlighted())
       _event?.preventDefault();
+    if (
+      input.type === 'keyDown' &&
+      (input.control || input.meta) &&
+      !input.shift &&
+      !input.alt &&
+      input.key.toLowerCase() === 'z' &&
+      c.browserUndoChord()
+    ) {
+      _event?.preventDefault();
+      c.undo();
+    }
     if (input.type === 'keyDown' && SCROLL_KEYS.has(input.key)) sampleAfterScroll();
   });
   // A left-button drag covers the scrollbar thumb.

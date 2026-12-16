@@ -14,6 +14,8 @@ function fixture({ spaces = ['work', 'home'], seeds = {}, routeSpace, autoArchiv
     translation: () => ({ enabled: false, language: 'en' }),
     upgradeHttp: () => null,
     onChange() {},
+    onHtmlFullScreenChange() {},
+    window: { contentView: { addChildView() {}, removeChildView() {} } },
     closed,
     spaceIds: () => known,
     routeSpace,
@@ -27,11 +29,13 @@ function fixture({ spaces = ['work', 'home'], seeds = {}, routeSpace, autoArchiv
         webContents: {
           isDestroyed: () => false,
           isCurrentlyAudible: () => false,
+          getURL: () => tab.url,
           getZoomFactor: () => 1,
           navigationHistory: { canGoBack: () => false, canGoForward: () => false, length: () => 0 },
           loadURL: (url) => ((tab.url = url), Promise.resolve()),
           focus() {},
           send() {},
+          close() {},
         },
       };
     }
@@ -447,4 +451,49 @@ test('auto-archive timing can differ by profile', () => {
   assert.equal(m.archiveInactive(25 * 3_600_000, 24), 1);
   assert.ok(m.find('work'));
   assert.equal(m.find('today'), undefined);
+});
+
+test('undo restores sidebar tab order after a drag move', () => {
+  const { manager: m } = fixture();
+  populate(m, [
+    { id: 'a', url: 'https://a.example/' },
+    { id: 'b', url: 'https://b.example/' },
+    { id: 'c', url: 'https://c.example/' },
+  ]);
+  m.moveRow('a', 'c', true);
+  assert.deepEqual(ids(m.state().tabs), ['b', 'c', 'a']);
+  assert.equal(m.undo(), true);
+  assert.deepEqual(ids(m.state().tabs), ['a', 'b', 'c']);
+});
+
+test('undo restores every tab closed by clear tabs', async () => {
+  const { manager: m, closed } = fixture();
+  populate(m, [
+    { id: 'active', url: 'https://active.example/' },
+    { id: 'a', url: 'https://a.example/' },
+    { id: 'b', url: 'https://b.example/' },
+  ]);
+  assert.equal(await m.cleanTabs(), true);
+  assert.equal(closed.length, 2);
+  assert.deepEqual(ids(m.state().tabs), ['active']);
+  assert.equal(m.undo(), true);
+  assert.ok(m.find('a') === undefined);
+  assert.equal(closed.length, 0);
+  assert.equal(m.state().tabs.length, 3);
+});
+
+test('undo restores cleared split tabs as one split', async () => {
+  const { manager: m } = fixture();
+  populate(m, [
+    { id: 'active', url: 'https://active.example/' },
+    { id: 'left', url: 'https://left.example/' },
+    { id: 'right', url: 'https://right.example/' },
+  ]);
+  m.split(['left', 'right']);
+  m.activate('active');
+  assert.equal(await m.cleanTabs(), true);
+  assert.equal(m.state().splitGroups?.length ?? 0, 0);
+  assert.equal(m.undo(), true);
+  assert.equal(m.state().splitGroups?.length, 1);
+  assert.equal(m.state().splitGroups?.[0].length, 2);
 });

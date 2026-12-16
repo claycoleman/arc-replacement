@@ -16,6 +16,7 @@ export interface MiniWindowHost {
   createPageView: () => WebContentsView;
   createOverlay: () => WebContentsView;
   upgradeHttp: (url: string) => string | null;
+  resolveInput?: (input: string) => string;
   onPromote: (page: PeekedPage, split?: boolean, chooseSpace?: boolean) => WindowOpener;
   onArchive: (page: { url: string; title: string }) => void;
 }
@@ -79,6 +80,7 @@ export function openMiniWindow(url: string, host: MiniWindowHost): void {
       return view;
     },
     upgradeHttp: host.upgradeHttp,
+    resolveInput: host.resolveInput,
     onPromote: (page, _split, chooseSpace) => {
       promoted = true;
       const openWindow = host.onPromote(page, false, chooseSpace);

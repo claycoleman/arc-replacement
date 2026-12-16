@@ -9,7 +9,7 @@
     type PeekEdge,
     type PeekFrame,
   } from '../../shared/link-peek';
-  import type { PeekState } from '../../shared/types';
+  import { NEW_TAB_URL, type PeekState } from '../../shared/types';
   import { t } from '../../shared/i18n';
   import { platformKeys } from '../../shared/tooltip';
   import { IS_MAC } from '../platform';
@@ -36,6 +36,8 @@
   let cardElement: HTMLElement;
   let header: HTMLElement;
   let seed: HTMLElement;
+  let addressInput: HTMLInputElement | undefined = $state();
+  let addressValue = $state('');
 
   let frame = $state.raw<PeekFrame>({ x: 0, y: 0, ...(docked ? {} : savedSize()) });
   let opened = $state(false);
@@ -143,6 +145,8 @@
   async function update(next: PeekState): Promise<void> {
     const first = current === null;
     current = next;
+    if (typeof document === 'undefined' || document.activeElement !== addressInput)
+      addressValue = next.url === NEW_TAB_URL ? '' : next.url;
     if (next.closing) {
       opened = false;
       await grow('reverse');
@@ -153,6 +157,18 @@
       opened = true;
       api.send('opened');
     }
+  }
+
+  function focusInput(node: HTMLInputElement): void {
+    requestAnimationFrame(() => node.focus());
+  }
+
+  function submitAddress(event: SubmitEvent): void {
+    event.preventDefault();
+    const input = addressValue.trim();
+    if (!input) return;
+    api.send({ type: 'navigate', input });
+    addressInput?.blur();
   }
 
   function onKeydown(event: KeyboardEvent): void {
@@ -215,10 +231,24 @@
       title={platformKeys(t('toolbar.reloadTitle'), IS_MAC)}
       onclick={() => api.send('reload')}
     />
-    <div class="address" title={current?.url}>
-      {#if docked}<span class="title">{current?.title}</span>{/if}
-      <span class="url">{current ? displayHost(current.url) : ''}</span>
-    </div>
+    {#if docked}
+      <form class="address edit" onsubmit={submitAddress}>
+        <input
+          bind:this={addressInput}
+          bind:value={addressValue}
+          type="text"
+          autocomplete="off"
+          spellcheck="false"
+          placeholder={t('commandBar.placeholder')}
+          aria-label={t('commandBar.placeholder')}
+          use:focusInput
+        />
+      </form>
+    {:else}
+      <div class="address" title={current?.url}>
+        <span class="url">{current ? displayHost(current.url) : ''}</span>
+      </div>
+    {/if}
     {#if !docked}
       <IconButton
         icon="split"
@@ -405,6 +435,28 @@
     min-width: 0;
     padding: 0 6px;
     line-height: 1.25;
+  }
+
+  .address.edit {
+    justify-content: center;
+    padding: 0 4px;
+  }
+
+  .address.edit input {
+    width: 100%;
+    min-width: 0;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: color-mix(in srgb, var(--text) 7%, transparent);
+    color: var(--text);
+    font: inherit;
+    font-size: var(--text-sm);
+    outline: none;
+    padding: 5px 8px;
+  }
+
+  .address.edit input:focus {
+    outline: 1px solid var(--accent);
   }
 
   .title,

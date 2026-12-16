@@ -132,6 +132,15 @@ const HANDLERS: ActionHandlers = {
   'select-tab': (w, action) => {
     w.tabs.selectTab(action.id, action.mode);
   },
+  'begin-sidebar-resize': (w, action) => {
+    if (Number.isFinite(action.x)) w.owner.beginSidebarResize(action.x);
+  },
+  'sidebar-resize-move': (w, action) => {
+    if (Number.isFinite(action.x)) w.owner.moveSidebarResize(action.x);
+  },
+  'sidebar-resize-end': (w, action) => {
+    if (Number.isFinite(action.x)) w.owner.endSidebarResize(action.x);
+  },
   'resize-sidebar': (w, action) => {
     w.app.updateSettings({ sidebarWidth: action.width });
   },
@@ -340,6 +349,9 @@ const HANDLERS: ActionHandlers = {
   },
   'open-address': (w) => {
     w.owner.openAddress();
+  },
+  'browser-undo': (w) => {
+    w.tabs.undo();
   },
   'open-create-menu': (w) => {
     w.popup([

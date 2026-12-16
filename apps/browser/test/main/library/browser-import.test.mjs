@@ -847,12 +847,14 @@ for (const [platform, dirs] of Object.entries({
           importHistory: async (file) => (files.push(file), { visits: 1, skipped: 0 }),
         };
         assert.deepEqual(await importBrowser(name, importers, place), {
-          bookmarks: 1,
+          bookmarks: name === 'Arc' && dirs.Arc ? 2 : 1,
           visits: 1,
           workspaces: 0,
           error: null,
         });
-        assert.ok(files.length === 2 && files.every((file) => file.startsWith(path.join(dir, root))));
+        const expectedFiles = name === 'Arc' && dirs.Arc ? 3 : 2;
+        assert.equal(files.length, expectedFiles);
+        assert.equal(files.filter((file) => file.startsWith(path.join(dir, root))).length, 2);
       }
     });
   });

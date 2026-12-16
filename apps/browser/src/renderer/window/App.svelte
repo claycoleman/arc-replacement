@@ -248,10 +248,7 @@
     event.preventDefault();
     const handle = event.currentTarget as HTMLElement | null;
     if (!handle) return;
-    handle.setPointerCapture(event.pointerId);
-    handle.dataset.startX = String(event.clientX);
-    handle.dataset.startWidth = String(sidebarWidth);
-    draggedSidebarWidth = sidebarWidth;
+    window.archway.send({ type: 'begin-sidebar-resize', x: event.clientX });
   }
 
   function moveSidebarResize(event: PointerEvent): void {
@@ -408,9 +405,18 @@
       offFocusSidebar();
     };
   });
+
+  function browserKeys(event: KeyboardEvent): void {
+    if (!(event.metaKey || event.ctrlKey) || event.shiftKey || event.altKey || event.key.toLowerCase() !== 'z') return;
+    const target = event.target as HTMLElement | null;
+    if (target?.closest('input, textarea, select, [contenteditable="true"]')) return;
+    event.preventDefault();
+    window.archway.send({ type: 'browser-undo' });
+  }
 </script>
 
 <svelte:window
+  onkeydown={browserKeys}
   onresize={() => {
     windowWidth = window.innerWidth;
     windowHeight = window.innerHeight;
@@ -482,7 +488,7 @@
         role="separator"
         aria-orientation="vertical"
         aria-label={t('window.resizeSidebar')}
-        style:left="{shownWidth - 6}px"
+        style:left="{shownWidth - 14}px"
         onpointerdown={pressSidebarResize}
         onpointermove={moveSidebarResize}
         onpointerup={releaseSidebarResize}
@@ -781,7 +787,7 @@
     top: 0;
     bottom: 0;
     z-index: var(--z-sticky);
-    width: var(--space-3);
+    width: 12px;
     cursor: col-resize;
     touch-action: none;
   }

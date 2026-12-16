@@ -187,7 +187,7 @@ test('tab menu offers to join or leave a split', () => {
       .tabMenuTemplate(tab, false, actions, { others: true, right: true, ...availability })
       .map(({ label }) => label);
   assert.ok(labels({ splitWithActive: true }).includes('Open in Split View'));
-  assert.ok(labels({ inSplit: true, splitWithActive: true }).includes('Exit Split View'));
+  assert.ok(labels({ inSplit: true, splitWithActive: true }).includes('Separate All Tabs'));
   assert.ok(!labels({ inSplit: true }).includes('Open in Split View'));
   assert.ok(labels({ selected: 3, splitSelected: true }).includes('Open 3 Tabs in Split View'));
   assert.ok(!labels({ selected: 5 }).some((label) => label?.includes('Split View')));

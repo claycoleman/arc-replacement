@@ -136,7 +136,16 @@ export interface PeekState extends PeekColors {
   closing: boolean;
 }
 
-export type PeekAction = 'back' | 'forward' | 'reload' | 'split' | 'promote' | 'close' | 'opened' | 'closed';
+export type PeekAction =
+  | 'back'
+  | 'forward'
+  | 'reload'
+  | 'split'
+  | 'promote'
+  | 'close'
+  | 'opened'
+  | 'closed'
+  | { type: 'navigate'; input: string };
 
 export interface PeekApi {
   onUpdate(listener: (state: PeekState) => void): () => void;

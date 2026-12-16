@@ -101,6 +101,7 @@ import { chromeUserAgent } from './app/page-preferences.js';
 import { FindBar } from './window/find-bar.js';
 import { ExternalUrlInbox } from './app/external-urls.js';
 import { miniWindowUrl } from './app/launch.js';
+import { resolveInput } from './address-bar/url.js';
 import { removeWidevine, widevineReady } from './app/widevine.js';
 import { startAutoArchive } from './tabs/auto-archive.js';
 import { startMemorySaver } from './tabs/memory-saver.js';
@@ -1699,6 +1700,7 @@ function startBrowser(): void {
         createPageView: () => createPageView(preloadPath('page-preload'), browsing),
         createOverlay: () => createOverlayView(preloadPath('peek-preload')),
         upgradeHttp: (target) => httpsOnly.upgrade(target),
+        resolveInput: (input) => resolveInput(input, searchEngine()),
         onPromote: (page, _split, chooseSpace) => {
           const window = mainWindow() ?? openWindow({});
           const id = window.tabs.adoptView(page.view, page, 'active');

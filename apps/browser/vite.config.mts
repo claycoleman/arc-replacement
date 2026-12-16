@@ -53,6 +53,7 @@ export default defineConfig({
         import: page('import.html'),
         peek: page('peek.html'),
         switcher: page('switcher.html'),
+        resize: page('resize.html'),
       },
     },
   },

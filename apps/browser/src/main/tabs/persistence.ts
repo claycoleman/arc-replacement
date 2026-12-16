@@ -54,6 +54,9 @@ export interface SavedTab {
   history: SavedHistory | null;
   link?: string;
   openedBy?: OpenedBy;
+  splitGroup?: string;
+  splitOrder?: number;
+  splitOrientation?: SplitOrientation;
 }
 
 export interface SavedGroups {

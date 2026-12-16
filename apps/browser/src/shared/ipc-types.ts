@@ -27,6 +27,9 @@ export type UiAction =
   | { type: 'reset-pin-and-open'; id: TabId }
   | { type: 'select-tab'; id: TabId; mode: 'toggle' | 'range' }
   | { type: 'resize-sidebar'; width: number }
+  | { type: 'begin-sidebar-resize'; x: number }
+  | { type: 'sidebar-resize-move'; x: number }
+  | { type: 'sidebar-resize-end'; x: number }
   | { type: 'clear-tab-selection' }
   | { type: 'clean-tabs' }
   | { type: 'organize-tabs' }
@@ -101,6 +104,7 @@ export type UiAction =
   | { type: 'window-control'; control: 'close' | 'exit-full-screen' | 'minimize' | 'toggle-maximize' }
   | { type: 'open-address' }
   | { type: 'open-profile-menu' }
+  | { type: 'browser-undo' }
   | { type: 'open-create-menu'; anchor: AnchorRect }
   | { type: 'open-sidebar-menu'; kind: SidebarMenuKind; anchor: AnchorRect; footer?: AnchorRect }
   | { type: 'set-sidebar-footer-items'; items: SidebarFooterItem[] }

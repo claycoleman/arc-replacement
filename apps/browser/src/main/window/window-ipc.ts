@@ -18,7 +18,13 @@ export const senderWindow = (windows: readonly ArchwayWindow[], event: IpcEvent)
 
 export function registerWindowIpc(ipc: IpcRegistrar, { windows, accent }: WindowIpcHost): void {
   ipc.handle(PageChannel.pickerAccent, () => accent());
-  ipc.handle(IpcChannel.getState, (event) => senderWindow(windows, event)?.state() ?? null);
+  ipc.handle(
+    IpcChannel.getState,
+    (event) =>
+      (
+        senderWindow(windows, event) ?? windows.find((window) => window.switcher.webContents === event.sender)
+      )?.state() ?? null,
+  );
   ipc.handle(IpcChannel.sidebarPeekHeld, (event) => uiSenderWindow(windows, event)?.holdsSidebarPeek() ?? false);
   ipc.on(IpcChannel.setLayout, (event, next: ChromeLayout) => uiSenderWindow(windows, event)?.setLayout(next));
   ipc.on(IpcChannel.action, (event, action: UiAction) => senderWindow(windows, event)?.handleAction(action));

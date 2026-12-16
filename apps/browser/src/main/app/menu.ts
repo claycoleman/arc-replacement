@@ -160,8 +160,18 @@ export function buildMenu(actions: MenuActions, shortcuts: ShortcutOverrides): M
     {
       label: t('menu.edit'),
       submenu: [
-        { label: t('menu.undo'), role: 'undo' },
-        { label: t('menu.redo'), role: 'redo' },
+        {
+          label: t('menu.undo'),
+          click: (_item, window) => {
+            if (window && 'webContents' in window) (window.webContents as Electron.WebContents).undo();
+          },
+        },
+        {
+          label: t('menu.redo'),
+          click: (_item, window) => {
+            if (window && 'webContents' in window) (window.webContents as Electron.WebContents).redo();
+          },
+        },
         { type: 'separator' },
         { label: t('menu.cut'), role: 'cut' },
         { label: t('menu.copy'), role: 'copy' },

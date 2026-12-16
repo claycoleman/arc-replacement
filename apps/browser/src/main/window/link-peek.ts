@@ -9,7 +9,14 @@ import type {
 } from 'electron';
 import { getLocale } from '../../shared/i18n.js';
 import { peekLayout, peekOrigin, type PeekFrame } from '../../shared/link-peek.js';
-import { PeekChannel, type PeekAction, type PeekColors, type PeekState, type TabId } from '../../shared/types.js';
+import {
+  NEW_TAB_URL,
+  PeekChannel,
+  type PeekAction,
+  type PeekColors,
+  type PeekState,
+  type TabId,
+} from '../../shared/types.js';
 import { isActivation, isPeekable, mayOpenWindow, opensPopup } from '../tabs/popups.js';
 import { loadRenderer } from '../app/dev-renderer.js';
 import { raiseToTop } from './overlay-view.js';
@@ -52,6 +59,7 @@ export interface LinkPeekHost {
   createOverlay: () => WebContentsView;
   createPageView: (isPrivate: boolean, developer?: boolean) => WebContentsView;
   upgradeHttp: (url: string) => string | null;
+  resolveInput?: (input: string) => string;
   onPromote: (page: PeekedPage, split: boolean, chooseSpace?: boolean) => WindowOpener;
   onClosed: () => void;
   onDismissed?: (page: { url: string; title: string; isPrivate: boolean; developer?: boolean }) => void;
@@ -85,7 +93,7 @@ export class LinkPeek {
   }
 
   open(url: string, isPrivate: boolean, owner: PeekOwner, developer = false): void {
-    if (!isPeekable(url) || this.host.window.isDestroyed()) return;
+    if ((!isPeekable(url) && !(this.host.docked && url === NEW_TAB_URL)) || this.host.window.isDestroyed()) return;
     this.closeCurrent(false);
     const page = this.host.createPageView(isPrivate, developer);
     const overlay = this.host.createOverlay();
@@ -245,10 +253,17 @@ export class LinkPeek {
     current.opened = true;
     this.host.window.contentView.addChildView(current.page);
     this.layout();
-    current.page.webContents.focus();
+    if (!this.host.docked) current.page.webContents.focus();
   }
 
   private run(current: OpenPeek, action: PeekAction): void {
+    if (typeof action === 'object') {
+      if (action.type === 'navigate' && typeof action.input === 'string' && this.host.resolveInput) {
+        const url = this.host.resolveInput(action.input.slice(0, 2000));
+        if (url) this.go(current, url);
+      }
+      return;
+    }
     const { webContents } = current.page;
     switch (action) {
       case 'back':
@@ -332,6 +347,14 @@ export class LinkPeek {
       if (input.type === 'char') current.edited = true;
     });
     onPage('will-navigate', (event) => {
+      if (this.host.docked && event.url.startsWith(`${NEW_TAB_URL}search`)) {
+        event.preventDefault();
+        try {
+          const query = new URL(event.url).searchParams.get('q') ?? '';
+          if (query.trim() && this.host.resolveInput) this.go(current, this.host.resolveInput(query));
+        } catch {}
+        return;
+      }
       const upgraded = this.host.upgradeHttp(event.url);
       if (isPeekable(event.url) && !upgraded) return;
       event.preventDefault();
