@@ -15,6 +15,7 @@ import {
   DOWNLOADS_URL,
   HISTORY_URL,
   ARCHIVE_URL,
+  LIBRARY_URL,
   NEW_TAB_URL,
   PageChannel,
   type BrowserState,
@@ -561,6 +562,14 @@ export class TabManager {
       this.changed(true);
     }
     return tab.id;
+  }
+
+  activateNextSplit(): boolean {
+    const split = this.activeId ? this.splitOf(this.activeId) : null;
+    if (!split || split.length < 2) return false;
+    const index = split.indexOf(this.activeId!);
+    this.activate(split[(index + 1) % split.length]);
+    return true;
   }
 
   activate(id: TabId, animate = false): void {
@@ -1606,6 +1615,10 @@ export class TabManager {
     this.openSingle(ARCHIVE_URL);
   }
 
+  openLibrary(): void {
+    this.openSingle(LIBRARY_URL);
+  }
+
   openDownloads(): void {
     this.openSingle(DOWNLOADS_URL);
   }
@@ -1678,6 +1691,15 @@ export class TabManager {
         if (contents && tab.url.startsWith(prefix)) contents.reload();
       }
     });
+  }
+
+  openExternal(url: string, space?: string): TabId {
+    const existing = this.tabs.find((tab) => tab.url === url && !tab.isPrivate);
+    if (existing) {
+      this.activate(existing.id);
+      return existing.id;
+    }
+    return this.open(url, { space });
   }
 
   openOrActivate(url: string, { reset = false }: { reset?: boolean } = {}): void {

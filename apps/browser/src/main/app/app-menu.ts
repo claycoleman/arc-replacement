@@ -74,9 +74,11 @@ export function installAppMenu(host: AppMenuHost): void {
           if (tabs?.activeTabId) tabs.togglePin(tabs.activeTabId);
         },
         showArchive: inWindow((window) => window.tabs.openArchive()),
+        openLibrary: inWindow((window) => window.tabs.openLibrary()),
         showHistory: inWindow((window) => window.tabs.openHistory()),
         cleanTabs: () => void current()?.tabs.cleanTabs(),
         splitNewTab: inWindow((window) => window.tabs.splitWithNewTab()),
+        focusNextSplit: inWindow((window) => window.tabs.activateNextSplit()),
         closeSplit: () => {
           const tabs = current()?.tabs;
           if (tabs?.activeTabId) tabs.unsplit(tabs.activeTabId);

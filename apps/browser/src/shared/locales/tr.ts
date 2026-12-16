@@ -1526,6 +1526,12 @@ export const tr: Record<MessageKey, string> = {
   'newTab.suggestions': 'Öneriler',
 
   'historyPage.title': 'Geçmiş',
+  'library.title': 'Kitaplık',
+  'library.empty': 'Henüz burada bir şey yok.',
+  'library.viewAll': 'Tümünü gör',
+  'library.playing': 'Çalıyor',
+  'library.paused': 'Duraklatıldı',
+  'library.spaceCount': '{count} sekme',
   'archivePage.title': 'Arşivlenen Sekmeler',
   'archivePage.empty': 'Kapattığınız veya kendiliğinden kapanan sekmeler burada görünür.',
   'archivePage.count': '{count} sekme',

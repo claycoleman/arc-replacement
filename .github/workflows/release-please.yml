@@ -1,8 +1,8 @@
 name: Release Please
 
 on:
-  push:
-    branches: [main]
+  # Release automation stays manual until signing and release secrets are configured.
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -20,7 +20,7 @@ jobs:
       - id: release
         uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
         with:
-          token: ${{ secrets.AUTO_MERGE_TOKEN }}
+          token: ${{ secrets.AUTO_MERGE_TOKEN || secrets.GITHUB_TOKEN }}
 
   build:
     needs: release-please

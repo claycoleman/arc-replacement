@@ -260,7 +260,7 @@ test('the chrome closes it, other schemes never open and a new peek replaces the
   assert.equal(peek.isOpen, true);
   peek.closeUnless(owner('tab-2'));
   assert.equal(peek.isOpen, false);
-  assert.equal(calls.closed, 2);
+  assert.equal(calls.closed, 1);
 
   peek.open('https://c.example/', false, owner('tab-1'));
   await settle();
@@ -274,6 +274,24 @@ test('the chrome closes it, other schemes never open and a new peek replaces the
   assert.deepEqual(children, [views.overlay, views.page]);
   peek.close();
   assert.deepEqual(children, []);
+});
+
+test('peek keyboard shortcuts promote normally or into a split', async () => {
+  const { peek, calls, views } = fixture();
+  const key = (input) => {
+    const event = { prevented: false, preventDefault: () => (event.prevented = true) };
+    views.page.webContents.emit('before-input-event', event, { type: 'keyDown', control: true, ...input });
+    return event.prevented;
+  };
+  peek.open('https://example.com/', false, owner('tab-1'));
+  await opened(views);
+  assert.equal(key({ key: 'o' }), true);
+  assert.equal(calls.splits.at(-1), false);
+
+  peek.open('https://example.com/', false, owner('tab-1'));
+  await opened(views);
+  assert.equal(key({ key: 'O', shift: true }), true);
+  assert.equal(calls.splits.at(-1), true);
 });
 
 test('a page that closes itself takes the card with it', async () => {

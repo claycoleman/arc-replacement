@@ -70,6 +70,7 @@ export type DevCommandId =
   | 'duplicate-tab'
   | 'split-view'
   | 'close-split-view'
+  | 'open-library'
   | 'view-archive'
   | 'clear-archive'
   | 'clean-tabs'

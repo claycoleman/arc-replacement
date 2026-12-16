@@ -1514,6 +1514,12 @@ export const en = {
   'newTab.suggestions': 'Suggestions',
 
   'historyPage.title': 'History',
+  'library.title': 'Library',
+  'library.empty': 'Nothing here yet.',
+  'library.viewAll': 'View all',
+  'library.playing': 'Playing',
+  'library.paused': 'Paused',
+  'library.spaceCount': '{count} tabs',
   'archivePage.title': 'Archived Tabs',
   'archivePage.empty': 'Tabs you close or that close on their own appear here.',
   'archivePage.count': '{count} tabs',

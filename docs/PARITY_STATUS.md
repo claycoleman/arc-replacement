@@ -26,11 +26,11 @@ This file is the working parity ledger for Archway. `ARC_SPEC.md` remains the it
 | Command bar | **Partial** | Ctrl/Cmd+T opens an Arc-style centered overlay in new-tab mode; Ctrl/Cmd+L opens edit mode; repeated shortcuts close it; `/` or Tab lists browser actions; ordinary typing includes actions, tabs, history, bookmarks, Spaces and move-to-space; paste-and-go, site search, calculations and engine selection exist. Missing or incomplete: folder suggestions, deletion of history suggestions, full dynamic command coverage, exact ranking/UX, some profile refresh behavior. |
 | Keyboard shortcuts | **Partial** | Major Arc mappings now exist: pin, sidebar, address toolbar, tab/space movement, split add/close, history, back/forward, copy URL/Markdown, paste-and-go, reopen, clear and reload. Missing: visual five-tab Ctrl+Tab switcher, Cmd+Z browser undo, page-first double-press shortcut rule, split-pane focus keys, several modifier-click behaviors. |
 | Peek | **Working core / partial edges** | Pinned/favorite offsite links, shift-click/configured Peek behavior, promote, close, split conversion and popup handling have runtime coverage. Meeting-link and ATC edge cases need verification. |
-| Split View | **Partial** | Multi-pane split, drag creation, resize, sidebar merged rows, add/close shortcuts and command actions exist. Directional top/bottom splits, orientation switching, focus shortcuts and several modifier-click behaviors are missing. |
-| Little Arc / mini windows | **Partial** | External links can open mini windows and Ctrl/Cmd+Alt+N is registered globally. Missing: Little Arc search-first window, window reuse, archiving after close/timeout, profile memory, complete promote shortcuts and fullscreen layering verification. |
+| Split View | **Partial** | Multi-pane split, drag creation, resize, sidebar merged rows, add/close shortcuts, command actions and next-pane focus exist. Directional top/bottom splits, orientation switching and several modifier-click behaviors are missing. |
+| Little Arc / mini windows | **Partial** | External links can open mini windows, Ctrl/Cmd+Alt+N is registered globally, one mini window is reused, closing or the 12-hour timeout archives its page, ATC rules bypass mini windows, and normal/split promotion shortcuts exist. Missing: exact search-first UX, profile memory and fullscreen layering verification. |
 | Air Traffic Control | **Partial** | Host/path prefix routing to Spaces exists and external links consult it. Arc's exact/contains rule types, default-route UI and deletion/Space lifecycle details need implementation. |
 | Mini Player / media | **Partial** | Sidebar audio controls, media keyboard actions and runtime media tests exist; mini-player setting now defaults on. Video mini-player resizing/zoom, manual PiP, per-site controls and Meet automation are incomplete or unverified. |
-| Library and downloads | **Partial** | Downloads UI, archive, history, bookmarks, reading list and workspace pages exist. Arc's unified Library with Media/Downloads/Spaces/Archived sections and last-used section memory is missing. |
+| Library and downloads | **Partial** | Downloads UI, archive, history, bookmarks, reading list and workspace pages exist, and a unified Library page now combines Media, Downloads, Spaces and Archived sections. Last-used section memory, direct Space/media actions and complete visual parity are missing. |
 | Boosts | **Partial** | Boost infrastructure, site darkening, CSS/JS injection and management pages exist. Arc visual/editor parity and import of Arc Boosts need systematic verification. |
 | Easels | **Partial** | Easel pages/capture entry points exist. Drawing/editor fidelity, gallery behavior and import are unverified. |
 | Extensions | **Working core** | Chromium extension loading, popups, side panels, updating, permissions and many runtime API tests exist. Arc-specific placement/import UX remains incomplete. |
@@ -48,9 +48,9 @@ This file is the working parity ledger for Archway. `ARC_SPEC.md` remains the it
 ## Highest-value remaining work
 
 1. Validate the new command-bar interactions in the running shell and fix focus/keyboard edge cases.
-2. Build the unified Arc-style Library page.
-3. Complete Little Arc lifecycle: reuse, archive, search-first opening, promotion and profile memory.
-4. Complete Split View directions, orientation controls and pane-focus shortcuts.
+2. Deepen the unified Library with direct actions, section memory and Arc visual parity.
+3. Complete Little Arc search-first UX and profile memory.
+4. Complete Split View directions and orientation controls.
 5. Implement exact/contains Air Traffic Control rules and default routing behavior.
 6. Implement pinned-page editing, exact pinned collapse behavior and modifier-click reset behavior.
 7. Extend Arc import into themes, link rules, cookies/passwords where safely decryptable, extensions and Boosts/Easels.

@@ -1,16 +1,7 @@
 name: Release badge
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - .github/workflows/release-badge.yml
-      - .github/scripts/release-badge.mjs
-  schedule:
-    - cron: '7,22,37,52 * * * *'
-  workflow_run:
-    workflows: [Release Please]
-    types: [completed]
+  # Badges are manual until the first signed release exists.
   workflow_dispatch:
 
 permissions: {}

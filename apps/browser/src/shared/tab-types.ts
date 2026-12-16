@@ -8,6 +8,7 @@ export const INTERNAL_SCHEME = 'archway';
 export const NEW_TAB_URL = 'archway://newtab/';
 export const HISTORY_URL = 'archway://history/';
 export const ARCHIVE_URL = 'archway://archive/';
+export const LIBRARY_URL = 'archway://library/';
 export const DOWNLOADS_URL = 'archway://downloads/';
 export const BOOKMARKS_URL = 'archway://bookmarks/';
 export const SETTINGS_URL = 'archway://settings/';

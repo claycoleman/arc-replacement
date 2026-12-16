@@ -20,6 +20,7 @@ const ACTION_COMMAND_IDS = new Set([
   'duplicate-tab',
   'split-view',
   'close-split-view',
+  'open-library',
   'view-archive',
   'clear-archive',
   'clean-tabs',
@@ -60,6 +61,7 @@ export function devCommands(): readonly DevCommand[] {
     { id: 'duplicate-tab', title: 'Duplicate this tab', keywords: 'duplicate copy tab' },
     { id: 'split-view', title: 'Add Split View', shortcut: '⌃⇧=', keywords: 'split view right pane new tab' },
     { id: 'close-split-view', title: 'Close Split View', shortcut: '⌃⇧-', keywords: 'close split view separate pane' },
+    { id: 'open-library', title: 'Open Library', keywords: 'open library media downloads spaces archived tabs' },
     { id: 'view-archive', title: 'View Archive', keywords: 'archive archived closed tabs library' },
     { id: 'clear-archive', title: 'Clear Archive', keywords: 'clear delete archive archived closed tabs' },
     {

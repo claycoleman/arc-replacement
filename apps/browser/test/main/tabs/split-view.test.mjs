@@ -26,6 +26,17 @@ function fixture(ids = ['a', 'b', 'c', 'd', 'e']) {
   return manager;
 }
 
+test('focus moves to the next split pane and wraps', () => {
+  const manager = fixture(['a', 'b']);
+  assert.equal(manager.activateNextSplit(), false);
+  manager.split(['a', 'b']);
+  manager.activate('a');
+  assert.equal(manager.activateNextSplit(), true);
+  assert.equal(manager.activeTabId, 'b');
+  assert.equal(manager.activateNextSplit(), true);
+  assert.equal(manager.activeTabId, 'a');
+});
+
 test('panes share the page width with a gap and cover it edge to edge', () => {
   const bounds = { x: 10, y: 20, width: 1001, height: 500 };
   assert.deepEqual(slotRect(bounds, { index: 0, count: 1 }), bounds);

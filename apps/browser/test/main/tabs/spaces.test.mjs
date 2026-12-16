@@ -102,6 +102,19 @@ test('a space remembers its active tab and ignores unknown space ids', () => {
   assert.equal(m.activeSpaceId, 'home');
 });
 
+test('an external link activates an already open tab in its own space instead of duplicating it', () => {
+  const { manager: m } = fixture();
+  populate(m, [{ id: 'a', url: 'https://home.example/' }]);
+  m.switchSpace('work');
+  populate(m, [{ id: 'w', url: 'https://a.example/', space: 'work' }]);
+  m.switchSpace('');
+  const opened = m.openExternal('https://a.example/');
+  assert.equal(opened, 'w');
+  assert.equal(m.activeTabId, 'w');
+  assert.equal(m.state().activeSpaceId, 'work');
+  assert.equal(m.tabs.filter((tab) => tab.url === 'https://a.example/').length, 1);
+});
+
 test('moving the active tab to another space removes it here and keeps a tab active', () => {
   const { manager: m } = fixture();
   populate(m, [

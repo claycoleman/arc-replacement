@@ -7,6 +7,7 @@ import type {
   WebContentsView,
   WindowOpenHandlerResponse,
 } from 'electron';
+import { clipboard } from 'electron';
 import { getLocale } from '../../shared/i18n.js';
 import { peekLayout, peekOrigin, type PeekFrame } from '../../shared/link-peek.js';
 import { PeekChannel, type PeekAction, type PeekColors, type PeekState, type TabId } from '../../shared/types.js';
@@ -85,7 +86,7 @@ export class LinkPeek {
 
   open(url: string, isPrivate: boolean, owner: PeekOwner, developer = false): void {
     if (!isPeekable(url) || this.host.window.isDestroyed()) return;
-    this.close();
+    this.closeCurrent(false);
     const page = this.host.createPageView(isPrivate, developer);
     const overlay = this.host.createOverlay();
     const current: OpenPeek = {
@@ -130,12 +131,16 @@ export class LinkPeek {
   }
 
   close(): void {
+    this.closeCurrent(true);
+  }
+
+  private closeCurrent(notify: boolean): void {
     this.finishClosing?.();
     const current = this.current;
     if (!current) return;
     this.release(current);
     for (const view of [current.page, current.overlay]) liveContents(view)?.close();
-    this.host.onClosed();
+    if (notify) this.host.onClosed();
   }
 
   // The card shrinks back to the link, so the overlay outlives the page for the length of that animation.
@@ -165,6 +170,14 @@ export class LinkPeek {
       if (channel === PeekChannel.action && action === 'closed') finish();
     });
     this.host.onClosed();
+  }
+
+  snapshot(): { url: string; title: string } | null {
+    const current = this.current;
+    if (!current) return null;
+    const contents = liveContents(current.page);
+    const url = contents?.getURL() || current.url;
+    return { url, title: contents?.getTitle() || current.title || url };
   }
 
   reload(): void {
@@ -275,7 +288,15 @@ export class LinkPeek {
     const onOverlay = listenOn(current.overlay.webContents);
 
     onPage('before-input-event', (event, input) => {
-      if (this.host.docked || input.type !== 'keyDown' || input.key !== 'Escape') return;
+      if (input.type !== 'keyDown') return;
+      const modifier = process.platform === 'darwin' ? input.meta : input.control;
+      if (modifier && input.key.toLowerCase() === 'o') {
+        event.preventDefault();
+        if (input.alt) void clipboard.writeText(liveContents(current.page)?.getURL() || current.url);
+        else this.promote(input.shift);
+        return;
+      }
+      if (this.host.docked || input.key !== 'Escape') return;
       event.preventDefault();
       this.dismiss();
     });

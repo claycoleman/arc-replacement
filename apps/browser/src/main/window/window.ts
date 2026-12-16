@@ -1872,6 +1872,9 @@ export class ArchwayWindow {
       case 'close-split-view':
         if (tabs.activeTabId) tabs.unsplit(tabs.activeTabId);
         break;
+      case 'open-library':
+        tabs.openLibrary();
+        break;
       case 'view-archive':
         tabs.openArchive();
         break;

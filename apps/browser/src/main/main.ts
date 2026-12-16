@@ -148,7 +148,7 @@ import { installPermissionHandlers } from './privacy/permission-handlers.js';
 import { PermissionStore } from './privacy/permissions.js';
 import { RequestRuleStore } from './devtools/request-rules.js';
 import { SessionStore, pinnedOnly, type SavedSession } from './tabs/persistence.js';
-import { ClosedTabStore } from './tabs/closed-tabs.js';
+import { ClosedTabStore, MAX_CLOSED_TABS } from './tabs/closed-tabs.js';
 import { SEARCH_ENGINES, buildSearchUrl, isValidSearchTemplate, resolveSearchEngine } from './address-bar/search.js';
 import { SETTINGS_FILE_FORMAT, SettingsStore, parseSettingsFile, withoutLocalKeys } from './app/settings.js';
 import { FolderSync, pinsOf, pinsWindow, samePins } from './library/folder-sync.js';
@@ -1358,6 +1358,7 @@ function startBrowser(): void {
     newTabScript: rendererPath('newtab-suggestions.js'),
     history: rendererPath('history.html'),
     downloads: rendererPath('downloads.html'),
+    library: rendererPath('library.html'),
     bookmarks: rendererPath('bookmarks.html'),
     readingList: rendererPath('reading-list.html'),
     workspaces: rendererPath('workspaces.html'),
@@ -1371,6 +1372,21 @@ function startBrowser(): void {
       phone: () => (isPrivate ? null : phoneLink.phone),
       archived: () => (isPrivate ? [] : closedTabs),
       downloads: { list: () => downloads.list(), changes: downloadManager.changes },
+      library: {
+        media: () => {
+          const seen = new Set<string>();
+          return windows.flatMap((window) => {
+            if (window.isPrivate !== isPrivate) return [];
+            const media = window.tabs.mediaState();
+            if (!media || seen.has(media.tabId)) return [];
+            seen.add(media.tabId);
+            return [media];
+          });
+        },
+        downloads: () => downloads.list(),
+        spaces: () => workspaces.list(),
+        archived: () => (isPrivate ? [] : closedTabs),
+      },
       bookmarks: (query) => ({ folders: bookmarks.folders(), bookmarks: bookmarks.bookmarks(query) }),
       readyUpdate: () => {
         const status = updater.status();
@@ -1661,6 +1677,24 @@ function startBrowser(): void {
           window.focus();
           return (details) => window.tabs.answerWindowOpen(id, details);
         },
+        onArchive: ({ url, title }) => {
+          try {
+            if (!['http:', 'https:'].includes(new URL(url).protocol)) return;
+          } catch {
+            return;
+          }
+          closedTabs.push({
+            id: randomUUID(),
+            url,
+            title,
+            faviconUrl: null,
+            pinnedUrl: null,
+            closedAt: Date.now(),
+            history: null,
+          });
+          if (closedTabs.length > MAX_CLOSED_TABS) closedTabs.shift();
+          closedTabStore.changed();
+        },
       });
     globalShortcut.register('CommandOrControl+Alt+N', () => {
       if (settings.get().miniWindow) openMini(NEW_TAB_URL);
@@ -1677,12 +1711,12 @@ function startBrowser(): void {
       const reusable = main && !main.window.isDestroyed() ? main : null;
       const first = reusable ? undefined : urls.shift();
       const window = reusable ?? openWindow({ url: first, space: routeExternal(first, external) });
-      for (const url of urls) window.tabs.open(url, { space: routeExternal(url, external) });
+      for (const url of urls) window.tabs.openExternal(url, routeExternal(url, external));
       window.focus();
     };
     const external = externalUrls.deliverTo((urls) => {
       const mini = miniWindowUrl(urls, settings.get().miniWindow);
-      if (mini) openMini(mini);
+      if (mini && !routeExternal(mini, urls)) openMini(mini);
       else openExternal(urls);
     });
     const launchUrls = [

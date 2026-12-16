@@ -383,7 +383,7 @@ test('history is read from a temporary copy of a History database', async () => 
     );
     assert.deepEqual(await importChromiumHistory(store, source), { visits: 0, skipped: 1 });
     assert.deepEqual(fs.readFileSync(source), before);
-    assert.deepEqual(fs.readdirSync(dir), ['History', 'archway']);
+    assert.deepEqual(fs.readdirSync(dir).sort(), ['History', 'archway']);
     assert.equal(tempCopies(), copies);
   });
 });

@@ -7,6 +7,7 @@ import { themeNativeTitleBar } from './native-title-bar.js';
 
 const WIDTH = 480;
 const HEIGHT = 680;
+const AUTO_ARCHIVE_MS = 12 * 60 * 60 * 1000;
 
 export interface MiniWindowHost {
   page: string;
@@ -16,9 +17,27 @@ export interface MiniWindowHost {
   createOverlay: () => WebContentsView;
   upgradeHttp: (url: string) => string | null;
   onPromote: (page: PeekedPage) => WindowOpener;
+  onArchive: (page: { url: string; title: string }) => void;
+}
+
+let activeMini: { window: BaseWindow; peek: LinkPeek } | null = null;
+let archiveTimer: NodeJS.Timeout | null = null;
+
+function scheduleArchive(window: BaseWindow): void {
+  if (archiveTimer) clearTimeout(archiveTimer);
+  archiveTimer = setTimeout(() => {
+    if (!window.isDestroyed()) window.close();
+  }, AUTO_ARCHIVE_MS);
 }
 
 export function openMiniWindow(url: string, host: MiniWindowHost): void {
+  const active = activeMini;
+  if (active && !active.window.isDestroyed()) {
+    active.window.focus();
+    active.peek.open(url, false, { tabId: null, url });
+    scheduleArchive(active.window);
+    return;
+  }
   const window = new BaseWindow({
     width: WIDTH,
     height: HEIGHT,
@@ -31,6 +50,7 @@ export function openMiniWindow(url: string, host: MiniWindowHost): void {
   themeNativeTitleBar(window);
   // Opened from another app, the window must be key, or activation raises the last main window over it.
   window.focus();
+  const mini = { window, peek: undefined as unknown as LinkPeek };
   const peek = new LinkPeek({
     window,
     page: host.page,
@@ -62,6 +82,18 @@ export function openMiniWindow(url: string, host: MiniWindowHost): void {
     },
   });
   window.on('resize', () => peek.relayout());
-  window.once('closed', () => peek.close());
+  window.once('close', () => {
+    const page = peek.snapshot();
+    if (page) host.onArchive(page);
+  });
+  window.once('closed', () => {
+    if (archiveTimer) clearTimeout(archiveTimer);
+    archiveTimer = null;
+    if (activeMini?.window === window) activeMini = null;
+    peek.close();
+  });
+  mini.peek = peek;
+  activeMini = mini;
   peek.open(url, false, { tabId: null, url });
+  scheduleArchive(window);
 }

@@ -9,6 +9,7 @@ import type { SavedTab } from '../tabs/persistence.js';
 import { serveBookmarks, type BookmarksPageAssets } from './bookmarks-page.js';
 import { serveDownloads, type DownloadsPageAssets, type DownloadsPageSource } from './downloads-page.js';
 import { serveHistory, type HistorySource, type PhoneTabs } from './history-page.js';
+import { serveLibrary, type LibraryPageSource } from './library-page.js';
 import { escapeHtml, fillSlot } from './html.js';
 import { serveNewTab, type NewTabAssets, type NewTabSources } from './new-tab-page.js';
 import { htmlResponse, notFound, scriptResponse } from './responses.js';
@@ -38,6 +39,7 @@ interface InternalPageFiles {
   newTabScript: string;
   history: string;
   downloads: string;
+  library?: string;
   bookmarks: string;
   readingList?: string;
   workspaces?: string;
@@ -47,6 +49,7 @@ interface InternalPageFiles {
 }
 
 interface InternalPageSources extends NewTabSources {
+  library?: LibraryPageSource;
   history: HistorySource;
   phone: () => PhoneTabs;
   archived?: () => readonly SavedTab[];
@@ -59,6 +62,7 @@ interface InternalPages {
   history: string;
   archive: string;
   downloads: DownloadsPageAssets;
+  library?: { template: string };
   bookmarks: BookmarksPageAssets;
   readingList?: { template: string; script: string };
   workspaces?: { template: string; script: string };
@@ -94,6 +98,7 @@ export function loadInternalPages(files: InternalPageFiles): InternalPages {
     // The tab archive is the history page with its own title and rows.
     archive: fillPage(historyPage.replaceAll('{{historyPage.title}}', '{{archivePage.title}}')),
     downloads: { template: readPage(files.downloads), script: readScript(files.downloads, 'downloads.js') },
+    library: files.library ? { template: readPage(files.library) } : undefined,
     bookmarks: { template: readPage(files.bookmarks), script: readScript(files.bookmarks, 'bookmarks.js') },
     readingList: files.readingList
       ? { template: readPage(files.readingList), script: readScript(files.readingList, 'reading-list.js') }
@@ -151,6 +156,8 @@ export function serveInternalPages(session: Session, pages: InternalPages, sourc
         return serveNewTab(url, pages.newTab, sources);
       case 'downloads':
         return serveDownloads(url, pages.downloads, sources.downloads, request.signal);
+      case 'library':
+        return pages.library && sources.library ? serveLibrary(url, pages.library, sources.library) : notFound();
       case 'history':
         return serveHistory(url, pages.history, sources.history, sources.phone());
       case 'archive':

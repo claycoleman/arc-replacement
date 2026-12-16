@@ -22,9 +22,11 @@ interface MenuActions {
   pasteAndGo(): void;
   togglePin(): void;
   showArchive(): void;
+  openLibrary(): void;
   showHistory(): void;
   cleanTabs(): void;
   splitNewTab(): void;
+  focusNextSplit(): void;
   closeSplit(): void;
   selectNextTab(): void;
   selectPreviousTab(): void;
@@ -269,6 +271,7 @@ export function buildMenu(actions: MenuActions, shortcuts: ShortcutOverrides): M
     {
       label: t('historyPage.title'),
       submenu: [
+        { label: t('library.title'), click: actions.openLibrary },
         {
           label: t('contextMenu.back'),
           accelerator: isMac ? 'Cmd+[' : 'Alt+Left',
