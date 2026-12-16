@@ -1,0 +1,57 @@
+# Arc parity status
+
+Last updated: 2026-12-16.
+
+This file is the working parity ledger for Archway. `ARC_SPEC.md` remains the itemized acceptance specification; this document summarizes implementation confidence by feature area so gaps stay visible instead of being hidden behind a vertical-tabs demo.
+
+## Legend
+
+- **Working**: implemented and covered by unit or Electron runtime checks, or directly verified in the running shell.
+- **Partial**: a useful implementation exists, but one or more Arc behaviors are missing or unverified.
+- **Missing**: no credible implementation yet.
+- **Extra**: Archway intentionally keeps a non-Arc capability; not a parity blocker.
+
+## Feature areas
+
+| Area | Status | Current position |
+| --- | --- | --- |
+| Chromium foundation | **Working** | Electron `WebContentsView` shell builds and launches on Linux; sandboxed preloads, sessions, navigation, downloads, extensions, permissions, reader mode, privacy controls and internal pages are inherited and covered by many runtime checks. |
+| Vertical sidebar | **Working** | Spaces, pinned tiles, unpinned rows, folders, selection, drag reorder, hover previews, media control and context menus exist. |
+| Pinned tabs | **Partial** | Ctrl/Cmd+D pins, pinned tabs are per-Space and stay on their site, offsite links Peek/open correctly, slash state and reset-by-click/reset command are implemented, folders pin correctly. Still missing: edit/replace pinned URL UI, exact Cmd-click reset-and-open behavior, complete pinned collapse semantics. |
+| Today tabs, clear and archive | **Partial** | Clear, close-selected, auto-archive defaults, archive page, restore, closed-tab history and media/loading/form protections exist. Arc's exact no-off setting, per-profile schedules, undo model, download archiving and route-aware restore need work. |
+| Favorites | **Partial** | Favorites have Arc's 12-item cap, top-row UI, reset behavior and Peek routing; Arc import now imports top apps as real Favorites. Dragging between Favorites/pinned/unpinned and exact visual behavior need verification. |
+| Folders | **Working core / partial edges** | Nested folders, renaming, moving, collapsing, session persistence and Arc-style pin-into-new-folder are implemented. Folder command-bar suggestions and every drag edge remain open. |
+| Spaces | **Working core / partial edges** | Per-Space tabs/pins/folders/themes/profiles, direct and relative space shortcuts, command-bar switch and move-to-space actions exist. Trackpad/mouse-button switching, full Space manager behavior and every drag interaction need verification. |
+| Profiles | **Partial** | Persistent profile partitions and per-Space assignment exist. Arc-grade separation of every setting/archive/extension/password behavior is not proven; per-profile archive timing is not implemented. |
+| Command bar | **Partial** | Ctrl/Cmd+T opens an Arc-style centered overlay in new-tab mode; Ctrl/Cmd+L opens edit mode; repeated shortcuts close it; `/` or Tab lists browser actions; ordinary typing includes actions, tabs, history, bookmarks, Spaces and move-to-space; paste-and-go, site search, calculations and engine selection exist. Missing or incomplete: folder suggestions, deletion of history suggestions, full dynamic command coverage, exact ranking/UX, some profile refresh behavior. |
+| Keyboard shortcuts | **Partial** | Major Arc mappings now exist: pin, sidebar, address toolbar, tab/space movement, split add/close, history, back/forward, copy URL/Markdown, paste-and-go, reopen, clear and reload. Missing: visual five-tab Ctrl+Tab switcher, Cmd+Z browser undo, page-first double-press shortcut rule, split-pane focus keys, several modifier-click behaviors. |
+| Peek | **Working core / partial edges** | Pinned/favorite offsite links, shift-click/configured Peek behavior, promote, close, split conversion and popup handling have runtime coverage. Meeting-link and ATC edge cases need verification. |
+| Split View | **Partial** | Multi-pane split, drag creation, resize, sidebar merged rows, add/close shortcuts and command actions exist. Directional top/bottom splits, orientation switching, focus shortcuts and several modifier-click behaviors are missing. |
+| Little Arc / mini windows | **Partial** | External links can open mini windows and Ctrl/Cmd+Alt+N is registered globally. Missing: Little Arc search-first window, window reuse, archiving after close/timeout, profile memory, complete promote shortcuts and fullscreen layering verification. |
+| Air Traffic Control | **Partial** | Host/path prefix routing to Spaces exists and external links consult it. Arc's exact/contains rule types, default-route UI and deletion/Space lifecycle details need implementation. |
+| Mini Player / media | **Partial** | Sidebar audio controls, media keyboard actions and runtime media tests exist; mini-player setting now defaults on. Video mini-player resizing/zoom, manual PiP, per-site controls and Meet automation are incomplete or unverified. |
+| Library and downloads | **Partial** | Downloads UI, archive, history, bookmarks, reading list and workspace pages exist. Arc's unified Library with Media/Downloads/Spaces/Archived sections and last-used section memory is missing. |
+| Boosts | **Partial** | Boost infrastructure, site darkening, CSS/JS injection and management pages exist. Arc visual/editor parity and import of Arc Boosts need systematic verification. |
+| Easels | **Partial** | Easel pages/capture entry points exist. Drawing/editor fidelity, gallery behavior and import are unverified. |
+| Extensions | **Working core** | Chromium extension loading, popups, side panels, updating, permissions and many runtime API tests exist. Arc-specific placement/import UX remains incomplete. |
+| Arc import | **Partial** | Sidebar import preserves Spaces as workspaces, pinned and unpinned tabs, nested folders, and imports top apps as real Favorites while keeping bookmark backups. History/bookmark import exists. Missing: cookies, passwords, extensions, themes, Boosts, Easels and link rules. |
+| Sync/portability | **Partial** | Folder-based sync and Space export/import exist. Arc-account-like seamless multi-machine sync is out of scope initially and unproven. |
+| Packaging/release | **Missing for production** | Linux development shell works. Signed/notarized macOS/Windows builds, update channels, installers, provenance and release validation are not ready. |
+
+## Verification snapshot
+
+- TypeScript and Svelte checks pass.
+- Focused unit coverage for Spaces, move-to-space, command actions, shortcuts, Arc import, Favorites, folders and settings passes.
+- The inherited Electron runtime suite mostly passes on Linux. Its autofill/password files fail in this VM because encrypted OS keychain storage is unavailable; this is an environment limitation rather than evidence of a browser-regression by itself.
+- UI-driven validation of the new command-bar and shortcut behavior is underway separately.
+
+## Highest-value remaining work
+
+1. Validate the new command-bar interactions in the running shell and fix focus/keyboard edge cases.
+2. Build the unified Arc-style Library page.
+3. Complete Little Arc lifecycle: reuse, archive, search-first opening, promotion and profile memory.
+4. Complete Split View directions, orientation controls and pane-focus shortcuts.
+5. Implement exact/contains Air Traffic Control rules and default routing behavior.
+6. Implement pinned-page editing, exact pinned collapse behavior and modifier-click reset behavior.
+7. Extend Arc import into themes, link rules, cookies/passwords where safely decryptable, extensions and Boosts/Easels.
+8. Produce signed macOS and Windows releases and validate them on real systems.
