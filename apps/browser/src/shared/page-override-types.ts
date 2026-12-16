@@ -73,6 +73,8 @@ export type DevCommandId =
   | 'favorite-tab'
   | 'duplicate-tab'
   | 'split-view'
+  | 'split-right'
+  | 'split-left'
   | 'close-split-view'
   | 'open-library'
   | 'view-archive'

@@ -21,10 +21,12 @@ export type UiAction =
   | { type: 'new-tab'; url?: string }
   | { type: 'open-chat-link'; url: string }
   | { type: 'activate-tab'; id: TabId; animate?: boolean }
+  | { type: 'alt-open-tab'; id: TabId }
   | { type: 'open-mini-tab'; id: TabId }
   | { type: 'reset-pinned-tab'; id: TabId }
   | { type: 'reset-pin-and-open'; id: TabId }
   | { type: 'select-tab'; id: TabId; mode: 'toggle' | 'range' }
+  | { type: 'resize-sidebar'; width: number }
   | { type: 'clear-tab-selection' }
   | { type: 'clean-tabs' }
   | { type: 'organize-tabs' }
@@ -47,6 +49,7 @@ export type UiAction =
   | { type: 'open-space-menu'; id: string }
   | { type: 'open-sidebar-context-menu' }
   | { type: 'close-tab'; id: TabId }
+  | { type: 'detach-tab'; id: TabId }
   | { type: 'open-favorite'; url: string }
   | { type: 'open-favorite-menu'; url: string }
   | { type: 'toggle-mute'; id: TabId }

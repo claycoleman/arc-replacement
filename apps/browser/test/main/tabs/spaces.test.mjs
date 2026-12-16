@@ -5,7 +5,7 @@ import tabs from '../../../dist/main/tabs/tabs.js';
 
 const { TabManager } = tabs;
 
-function fixture({ spaces = ['work', 'home'], seeds = {} } = {}) {
+function fixture({ spaces = ['work', 'home'], seeds = {}, routeSpace } = {}) {
   const known = [...spaces];
   const closed = [];
   const manager = new TabManager({
@@ -16,6 +16,7 @@ function fixture({ spaces = ['work', 'home'], seeds = {} } = {}) {
     onChange() {},
     closed,
     spaceIds: () => known,
+    routeSpace,
     spaceSeed: (id) => seeds[id] ?? null,
   });
   manager.showVisible = function () {
@@ -395,4 +396,20 @@ test('number shortcuts count pinned sidebar items before unpinned rows', () => {
   assert.equal(m.activeTabId, 'a');
   m.selectByIndex(-1);
   assert.equal(m.activeTabId, 'a');
+});
+
+test('an archived tab restore follows a matching Air Traffic Control route instead of its old space', () => {
+  const { manager: m, closed } = fixture({ routeSpace: (url) => (url.includes('routed') ? 'home' : undefined) });
+  closed.push({
+    id: 'closed',
+    url: 'https://routed.example/',
+    title: 'Routed',
+    faviconUrl: null,
+    pinnedUrl: null,
+    space: 'work',
+    history: null,
+  });
+  m.reopenClosed();
+  assert.equal(m.find(m.activeTabId).space, 'home');
+  assert.equal(m.state().activeSpaceId, 'home');
 });

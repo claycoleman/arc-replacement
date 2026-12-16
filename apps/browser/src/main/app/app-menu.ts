@@ -80,6 +80,7 @@ export function installAppMenu(host: AppMenuHost): void {
         cleanTabs: () => void current()?.tabs.cleanTabs(),
         splitNewTab: inWindow((window) => window.tabs.splitWithNewTab()),
         focusNextSplit: inWindow((window) => window.tabs.activateNextSplit()),
+        focusSplit: (index) => current()?.tabs.activateSplitIndex(index),
         closeSplit: () => {
           const tabs = current()?.tabs;
           if (tabs?.activeTabId) tabs.unsplit(tabs.activeTabId);

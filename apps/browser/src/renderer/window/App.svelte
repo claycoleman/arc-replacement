@@ -39,6 +39,8 @@
   const BOOKMARKS_PANEL_WIDTH = 300;
   const PAGE_INSET = 8;
   const PANEL_WIDTH = 190;
+  const MIN_SIDEBAR_WIDTH = 160;
+  const MAX_SIDEBAR_WIDTH = 320;
   const PAGE_RADIUS = 4;
   const CARD_PAGE_INSET = 7;
   const CORNER_CAPTION_WIDTH = 96;
@@ -154,8 +156,11 @@
   const addressInSidebar = $derived((fields.get('addressInSidebar') ?? false) && sidebarVisible);
   const drawnCaption = $derived(fields.get('drawnCaption') ?? false);
   const windowMaximized = $derived(fields.get('windowMaximized') ?? false);
+  const storedSidebarWidth = $derived(fields.get('sidebarWidth') ?? PANEL_WIDTH);
+  let draggedSidebarWidth = $state<number | null>(null);
+  const sidebarWidth = $derived(draggedSidebarWidth ?? storedSidebarWidth);
   const tooNarrowForPanel = $derived(
-    agentVisible && windowWidth < PANEL_WIDTH + MIN_AGENT_PANEL_WIDTH + MIN_AGENT_PAGE_WIDTH + CARD_PAGE_INSET * 2,
+    agentVisible && windowWidth < sidebarWidth + MIN_AGENT_PANEL_WIDTH + MIN_AGENT_PAGE_WIDTH + CARD_PAGE_INSET * 2,
   );
   const collapsed = $derived(fields.get('panelCollapsed') || tooNarrowForPanel);
   const bookmarksPanel = $derived(fields.get('bookmarksPanel') ?? null);
@@ -171,7 +176,7 @@
     (fields.get('sidebarHoverOpen') ?? true) && sidebarVisible && collapsed && !tooNarrowForPanel && !pageFullScreen,
   );
   const tucked = $derived(collapsed && !(canPeek && sidebarPeek.open));
-  const panelWidth = $derived(sidebarVisible && !tucked ? PANEL_WIDTH : edgeInset);
+  const panelWidth = $derived(sidebarVisible && !tucked ? sidebarWidth : edgeInset);
   const agentWidth = $derived(fitAgentPanelWidth(requestedAgentWidth, windowWidth, panelWidth));
   const sideMargin = IS_WINDOWS ? 0 : CARD_PAGE_INSET;
   const agentReservedWidth = $derived(
@@ -235,6 +240,41 @@
       localStorage.setItem('archway:agent-panel-width', String(requestedAgentWidth));
     } catch {}
   }
+
+  function pressSidebarResize(event: PointerEvent): void {
+    if (event.button !== 0) return;
+    event.preventDefault();
+    const handle = event.currentTarget as HTMLElement | null;
+    if (!handle) return;
+    handle.setPointerCapture(event.pointerId);
+    handle.dataset.startX = String(event.clientX);
+    handle.dataset.startWidth = String(sidebarWidth);
+    draggedSidebarWidth = sidebarWidth;
+  }
+
+  function moveSidebarResize(event: PointerEvent): void {
+    const handle = event.currentTarget as HTMLElement | null;
+    if (!handle?.hasPointerCapture(event.pointerId) || draggedSidebarWidth === null) return;
+    const start = Number(handle.dataset.startX ?? event.clientX);
+    const width = Number(handle.dataset.startWidth ?? sidebarWidth);
+    draggedSidebarWidth = Math.round(
+      Math.min(MAX_SIDEBAR_WIDTH, Math.max(MIN_SIDEBAR_WIDTH, width + event.clientX - start)),
+    );
+  }
+
+  function releaseSidebarResize(event: PointerEvent): void {
+    const handle = event.currentTarget as HTMLElement | null;
+    if (!handle?.hasPointerCapture(event.pointerId) || draggedSidebarWidth === null) return;
+    handle!.releasePointerCapture(event.pointerId);
+    delete handle.dataset.startX;
+    delete handle.dataset.startWidth;
+    window.archway.send({ type: 'resize-sidebar', width: draggedSidebarWidth });
+  }
+
+  $effect(() => {
+    if (draggedSidebarWidth !== null && Math.abs(storedSidebarWidth - draggedSidebarWidth) < 1)
+      draggedSidebarWidth = null;
+  });
 
   $effect.pre(() => {
     const target = panelWidth;
@@ -384,6 +424,7 @@
   class:fills-corner={IS_WINDOWS}
   class:page-fills-corner={IS_WINDOWS && !sideVisible}
   class:fullscreen={pageFullScreen}
+  class:unfocused={browser.windowFocused === false}
   class:with-agent={sideVisible}
   style:grid-template-columns={pageFullScreen
     ? 'minmax(0, 1fr)'
@@ -404,10 +445,10 @@
         pageRect={() => pageElement?.getBoundingClientRect()}
         onSplitDrop={(next) => (splitDrop = next)}
         groups={tabGroups}
-        slide={shownWidth - PANEL_WIDTH}
+        slide={shownWidth - sidebarWidth}
         topInset={CHROME_HEIGHT}
         navigation={toolbarHidden ? sidebarNavigation : undefined}
-        fullWidth={PANEL_WIDTH}
+        fullWidth={sidebarWidth}
         pinnedCollapsed={browser.pinnedCollapsed ?? false}
         {agents}
         updateReady={browser.updateReady ?? false}
@@ -421,6 +462,19 @@
         {media}
         tabOf={(id) => fields.tab(id)}
       />
+    {/if}
+    {#if sidebarVisible && !tucked}
+      <div
+        class="sidebar-resize"
+        role="separator"
+        aria-orientation="vertical"
+        aria-label={t('window.resizeSidebar')}
+        style:left="{shownWidth - 2}px"
+        onpointerdown={pressSidebarResize}
+        onpointermove={moveSidebarResize}
+        onpointerup={releaseSidebarResize}
+        ondblclick={() => window.archway.send({ type: 'resize-sidebar', width: PANEL_WIDTH })}
+      ></div>
     {/if}
     {#if toolbarHidden}
       <div class="drag-strip"></div>
@@ -692,6 +746,24 @@
     grid-template-areas:
       'panel bar agent'
       'panel page agent';
+  }
+
+  :global(.shell.unfocused .panel) {
+    opacity: 0.78;
+  }
+
+  .sidebar-resize {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    z-index: var(--z-sticky);
+    width: var(--space-3);
+    cursor: col-resize;
+    touch-action: none;
+  }
+
+  .sidebar-resize:hover {
+    background: color-mix(in srgb, var(--accent) 35%, transparent);
   }
 
   .traffic-lights {

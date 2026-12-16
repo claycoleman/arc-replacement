@@ -21,6 +21,7 @@ export interface SettingsValues {
   spaceRules: import('./space-rules').SpaceRule[];
   externalLinkDefault: 'little-arc' | 'most-recent-space';
   panelCollapsed: boolean;
+  sidebarWidth: number;
   pinnedCollapsed: boolean;
   addressInSidebar: boolean;
   sidebarHoverOpen: boolean;

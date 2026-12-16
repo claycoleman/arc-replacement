@@ -160,6 +160,11 @@ export class TabDrag {
         this.end();
         return;
       }
+      if (!press.cancelled && this.#outsideSidebar()) {
+        this.#host.send({ type: 'detach-tab', id: press.id });
+        this.end();
+        return;
+      }
       if (!press.cancelled && (press.group === 'listed' ? this.#commitRow(press) : this.#commitMove(press))) {
         this.#settle();
         return;
@@ -382,6 +387,14 @@ export class TabDrag {
     this.#track();
     this.#scrollFrame = requestAnimationFrame(this.#autoScroll);
   };
+
+  #outsideSidebar(): boolean {
+    const lists = this.lists;
+    if (!lists) return false;
+    const rect = lists.getBoundingClientRect();
+    const { x, y } = this.#pointer;
+    return x < rect.left - 12 || x > rect.right + 12 || y < rect.top - 12 || y > rect.bottom + 12;
+  }
 
   #commitMove(press: Press): boolean {
     const group = this.#host.pinned();

@@ -43,6 +43,7 @@ const DEFAULTS: Settings = {
   spaceRules: [],
   externalLinkDefault: 'little-arc',
   panelCollapsed: false,
+  sidebarWidth: 190,
   pinnedCollapsed: false,
   addressInSidebar: false,
   sidebarHoverOpen: true,
@@ -140,6 +141,7 @@ export function sanitizeSettings(data: unknown, base: Settings = DEFAULTS): Sett
     spaceRules,
     externalLinkDefault,
     panelCollapsed,
+    sidebarWidth,
     pinnedCollapsed,
     addressInSidebar,
     sidebarHoverOpen,
@@ -225,6 +227,10 @@ export function sanitizeSettings(data: unknown, base: Settings = DEFAULTS): Sett
         ? externalLinkDefault
         : base.externalLinkDefault,
     panelCollapsed: typeof panelCollapsed === 'boolean' ? panelCollapsed : base.panelCollapsed,
+    sidebarWidth:
+      typeof sidebarWidth === 'number' && Number.isFinite(sidebarWidth)
+        ? Math.round(Math.min(320, Math.max(160, sidebarWidth)))
+        : base.sidebarWidth,
     pinnedCollapsed: typeof pinnedCollapsed === 'boolean' ? pinnedCollapsed : base.pinnedCollapsed,
     addressInSidebar: typeof addressInSidebar === 'boolean' ? addressInSidebar : base.addressInSidebar,
     sidebarHoverOpen: typeof sidebarHoverOpen === 'boolean' ? sidebarHoverOpen : base.sidebarHoverOpen,

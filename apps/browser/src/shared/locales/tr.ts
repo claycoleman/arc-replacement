@@ -391,6 +391,7 @@ export const tr: Record<MessageKey, string> = {
   'threats.fileMessage':
     '{name}, {source} listesindeki bilinen bir zararlı dosyayla eşleşiyor. Archway bu dosyayı açmayacak. Dosya indirme klasöründe kalır; oradan silebilirsiniz.',
   'window.resizeDevTools': 'Geliştirici araçlarını yeniden boyutlandır',
+  'window.resizeSidebar': 'Kenar çubuğunu yeniden boyutlandır',
   'window.resizeSplit': 'Bölünmüş yarıları yeniden boyutlandır',
   'window.unsavedChanges': 'Bu sayfadan ayrılmak istiyor musunuz?',
   'window.unsavedChangesDetail': 'Yaptığınız değişiklikler kaydedilmemiş olabilir.',
@@ -1444,6 +1445,7 @@ export const tr: Record<MessageKey, string> = {
   'window.closeTab': 'Sekmeyi kapat',
   'window.duplicateTab': 'Sekmeyi çoğalt',
   'window.closeOtherTabs': 'Diğer sekmeleri kapat',
+  'window.archiveBelow': 'Aşağıdakileri Arşivle',
   'window.closeTabsRight': 'Sağdaki sekmeleri kapat',
   'window.closeSelectedTabs': 'Seçilen {count} sekmeyi kapat',
   'window.muteSelectedTabs': 'Seçilenlerin sesini aç/kapat',

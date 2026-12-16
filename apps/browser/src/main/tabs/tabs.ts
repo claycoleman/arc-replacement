@@ -159,6 +159,7 @@ interface TabManagerOptions {
   onChange: (persist: PersistChange) => void;
   sharedActivity?: (link: string) => number | null;
   spaceIds?: () => string[];
+  routeSpace?: (url: string) => string | undefined;
   spaceSeed?: (id: string) => SavedWindow | null;
   spaceSession?: (space: string) => Session | null;
   onPageSwipe: (direction: 'back' | 'forward') => void;
@@ -581,6 +582,14 @@ export class TabManager {
     return true;
   }
 
+  activateSplitIndex(index: number): boolean {
+    const split = this.activeId ? this.splitOf(this.activeId) : null;
+    const target = split?.[index];
+    if (!target) return false;
+    this.activate(target);
+    return true;
+  }
+
   activate(id: TabId, animate = false): void {
     const next = this.find(id);
     if (!next) return;
@@ -657,7 +666,7 @@ export class TabManager {
     this.split([...current, id], true);
   }
 
-  splitWithNewTab(): void {
+  splitWithNewTab(side: 'left' | 'right' = 'right'): void {
     const active = this.activeId;
     if (!active) return;
     if (this.splitOf(active)) {
@@ -665,7 +674,7 @@ export class TabManager {
       return;
     }
     const id = this.open(NEW_TAB_URL, { activate: false });
-    this.splitWithActive(id);
+    this.splitWithActive(id, side);
     this.searchFocusPending.set(id, 'loading');
     this.activate(id);
   }
@@ -1281,7 +1290,9 @@ export class TabManager {
     if (index < 0) return;
     const [saved] = closed.splice(index, 1);
     this.options.onClosedChanged?.();
-    const space = saved.space && this.spaceIds().includes(saved.space) ? saved.space : this.space;
+    const routed = this.options.routeSpace?.(saved.url);
+    const preferred = routed && this.spaceIds().includes(routed) ? routed : saved.space;
+    const space = preferred && this.spaceIds().includes(preferred) ? preferred : this.space;
     const tab = this.createRecord({ ...saved, id: undefined, space });
     this.insertAfterActive(tab);
     this.activate(tab.id);

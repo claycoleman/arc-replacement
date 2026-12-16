@@ -28,6 +28,7 @@ interface MenuActions {
   cleanTabs(): void;
   splitNewTab(): void;
   focusNextSplit(): void;
+  focusSplit(index: number): void;
   closeSplit(): void;
   selectNextTab(): void;
   selectPreviousTab(): void;
@@ -239,6 +240,16 @@ export function buildMenu(actions: MenuActions, shortcuts: ShortcutOverrides): M
           acceleratorWorksWhenHidden: true,
           click: actions.closeSplit,
         },
+        ...[0, 1, 2, 3].map(
+          (index) =>
+            ({
+              label: t('toolbar.splitWithTab'),
+              accelerator: `Ctrl+Shift+${index + 1}`,
+              visible: false,
+              acceleratorWorksWhenHidden: true,
+              click: () => actions.focusSplit(index),
+            }) satisfies MenuItemConstructorOptions,
+        ),
         { type: 'separator' },
         { label: t('menu.nextTab'), accelerator: key('nextTab'), click: actions.selectNextTab },
         { label: t('menu.previousTab'), accelerator: key('previousTab'), click: actions.selectPreviousTab },

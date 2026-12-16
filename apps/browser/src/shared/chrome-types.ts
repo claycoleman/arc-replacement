@@ -89,9 +89,11 @@ export interface BrowserState {
   activeSpaceId: string;
   pageFullScreen: boolean;
   windowFullScreen: boolean;
+  windowFocused?: boolean;
   windowMaximized?: boolean;
   windowMenu?: boolean;
   panelCollapsed: boolean;
+  sidebarWidth?: number;
   pinnedCollapsed: boolean;
   addressInSidebar?: boolean;
   sidebarHoverOpen?: boolean;

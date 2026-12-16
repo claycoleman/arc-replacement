@@ -50,6 +50,7 @@ import { isLiveFolderKind, LIVE_FOLDER_KINDS, liveFolderSource } from '../../sha
 import { colorSwatch } from './menu-swatch.js';
 import { shortcutAccelerator, type ShortcutId } from '../../shared/shortcuts.js';
 import { spaceFileText, type WorkspaceStore } from '../library/workspaces.js';
+import { spaceForUrl } from '../../shared/space-rules.js';
 import { DEFAULT_SPACE_ID, SPACE_ICONS, type SpaceView } from '../../shared/workspaces.js';
 import type { BookmarkImportResult, HistoryImportResult } from '../library/browser-import.js';
 import type { CertificateExceptions } from '../privacy/certificates.js';
@@ -574,6 +575,11 @@ export class ArchwayWindow {
       isFavorite: (url) => app.favorites.has(url),
       pictureInPicture: () => app.settings.get().pictureInPicture,
       spaceIds: () => this.spaces().map((space) => space.id),
+      routeSpace: (url) =>
+        spaceForUrl(app.settings.get().spaceRules, url, [
+          DEFAULT_SPACE_ID,
+          ...this.spaces().map((space) => space.id),
+        ]) ?? undefined,
       spaceSeed: (id) => app.workspaces.open(id),
       sharedActivity: (link) => app.sharedTabActivity(this, link),
       spaceSession: (id) => app.spaceSession(id),
@@ -742,6 +748,7 @@ export class ArchwayWindow {
     this.window.on('focus', () => {
       this.tabs.focusPendingSearch();
       app.onWindowFocus(this);
+      this.pushState();
     });
     if (process.platform === 'darwin') {
       this.window.on('swipe', (_event, direction) => {
@@ -767,6 +774,7 @@ export class ArchwayWindow {
     this.window.on('blur', () => {
       this.tooltip.hide();
       this.preview.hide();
+      this.pushState();
     });
     this.window.on('resize', () => {
       this.tooltip.hide();
@@ -938,9 +946,11 @@ export class ArchwayWindow {
       developer: this.isDeveloper,
       pageFullScreen: this.isPageFullScreen(),
       windowFullScreen: this.window.isFullScreen(),
+      windowFocused: this.window.isFocused(),
       windowMaximized: this.window.isMaximized(),
       windowMenu: !IS_MAC,
       panelCollapsed: this.app.settings.get().panelCollapsed,
+      sidebarWidth: this.app.settings.get().sidebarWidth,
       pinnedCollapsed: this.app.settings.get().pinnedCollapsed,
       addressInSidebar: (IS_MAC || this.drawnCaption) && this.app.settings.get().addressInSidebar,
       sidebarHoverOpen: this.app.settings.get().sidebarHoverOpen,
@@ -1947,6 +1957,12 @@ export class ArchwayWindow {
       case 'split-view':
         tabs.splitWithNewTab();
         break;
+      case 'split-right':
+        tabs.splitWithNewTab('right');
+        break;
+      case 'split-left':
+        tabs.splitWithNewTab('left');
+        break;
       case 'close-split-view':
         if (tabs.activeTabId) tabs.unsplit(tabs.activeTabId);
         break;
@@ -2260,9 +2276,13 @@ export class ArchwayWindow {
   }
 
   moveActiveTabToNewWindow(): void {
-    const id = this.tabs.activeTabId;
-    const tab = id ? this.tabs.detach(id) : null;
-    if (tab) this.app.openWindow({ tab, isPrivate: this.isPrivate, developer: this.isDeveloper, from: this });
+    if (this.tabs.activeTabId) this.moveTabToBlankWindow(this.tabs.activeTabId);
+  }
+
+  moveTabToBlankWindow(id: TabId): void {
+    const tab = this.tabs.detach(id);
+    if (tab)
+      this.app.openWindow({ tab, blank: true, isPrivate: this.isPrivate, developer: this.isDeveloper, from: this });
   }
 
   close(): void {

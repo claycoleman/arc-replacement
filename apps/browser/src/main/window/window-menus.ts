@@ -117,6 +117,7 @@ export function tabMenuTemplate(
   template.push({ label: t('window.closeTab'), click: actions.close });
   template.push(
     { label: t('window.closeOtherTabs'), enabled: availability.others, click: actions.closeOthers },
+    { label: t('window.archiveBelow'), enabled: availability.right, click: actions.closeRight },
     { label: t('window.closeTabsRight'), enabled: availability.right, click: actions.closeRight },
   );
   if ((availability.selected ?? 0) > 1)

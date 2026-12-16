@@ -193,8 +193,8 @@
       suggestions = [];
       selected = -1;
     } else if (
-      event.key === 'Backspace' &&
-      event.shiftKey &&
+      (event.key === 'Backspace' || event.key === 'Delete') &&
+      (event.shiftKey || ((event.metaKey || event.ctrlKey) && event.altKey)) &&
       selected >= 0 &&
       suggestions[selected]?.kind === 'history'
     ) {

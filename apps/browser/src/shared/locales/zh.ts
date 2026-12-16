@@ -364,6 +364,7 @@ export const zh = {
   'threats.fileMessage':
     '{name} 与 {source} 中的已知恶意文件匹配。Archway 不会打开它。该文件保留在您的下载文件夹中；您可以在那里将其删除。',
   'window.resizeDevTools': '调整开发人员工具的大小',
+  'window.resizeSidebar': '调整侧边栏宽度',
   'window.resizeSplit': '调整分割窗格的大小',
   'window.unsavedChanges': '离开此页面？',
   'window.unsavedChangesDetail': '您所做的更改可能不会保存。',
@@ -1374,6 +1375,7 @@ export const zh = {
   'window.closeTab': '关闭标签页',
   'window.duplicateTab': '重复标签页',
   'window.closeOtherTabs': '关闭其他标签页',
+  'window.archiveBelow': '归档下方标签页',
   'window.closeTabsRight': '关闭右侧标签页',
   'window.closeSelectedTabs': '关闭 {count} 个选定标签页',
   'window.muteSelectedTabs': '静音/取消静音选定标签页',

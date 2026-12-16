@@ -47,6 +47,7 @@ test('unknown or mistyped fields fall back', () => {
       spaceRules: [],
       externalLinkDefault: 'little-arc',
       panelCollapsed: false,
+      sidebarWidth: 190,
       pinnedCollapsed: false,
       addressInSidebar: false,
       sidebarHoverOpen: true,

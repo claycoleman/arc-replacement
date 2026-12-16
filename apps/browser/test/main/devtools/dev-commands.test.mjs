@@ -45,7 +45,7 @@ test('browser actions also join ordinary command bar suggestions', () => {
   assert.ok(!pin.includes('devtools'));
   assert.deepEqual(
     matchBrowserActions('split').map((item) => item.commandId),
-    ['split-view', 'close-split-view'],
+    ['split-view', 'split-right', 'split-left', 'close-split-view'],
   );
   assert.deepEqual(
     matchBrowserActions('reset').map((item) => item.commandId),

@@ -80,6 +80,16 @@ const HANDLERS: ActionHandlers = {
   'activate-tab': (w, action) => {
     w.tabs.activate(action.id, action.animate === true);
   },
+  'alt-open-tab': (w, action) => {
+    if (w.tabs.splitOf(action.id)) {
+      w.tabs.unsplit(action.id);
+    } else if (action.id === w.tabs.activeTabId) {
+      const copy = w.tabs.duplicate(action.id);
+      if (copy) w.tabs.split([action.id, copy], true);
+    } else {
+      w.tabs.splitWithActive(action.id);
+    }
+  },
   'open-mini-tab': (w, action) => {
     const tab = w.tabs.snapshotFor(action.id);
     if (tab && /^https?:/.test(tab.url)) w.app.openMini(tab.url);
@@ -121,6 +131,9 @@ const HANDLERS: ActionHandlers = {
   },
   'select-tab': (w, action) => {
     w.tabs.selectTab(action.id, action.mode);
+  },
+  'resize-sidebar': (w, action) => {
+    w.app.updateSettings({ sidebarWidth: action.width });
   },
   'clear-tab-selection': (w) => {
     w.tabs.clearSelection();
@@ -173,6 +186,9 @@ const HANDLERS: ActionHandlers = {
   },
   'close-tab': (w, action) => {
     w.tabs.close(action.id);
+  },
+  'detach-tab': (w, action) => {
+    w.owner.moveTabToBlankWindow(action.id);
   },
   'toggle-mute': (w, action) => {
     w.tabs.toggleMute(action.id);

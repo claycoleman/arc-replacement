@@ -335,3 +335,14 @@ test('pinning or unpinning one split pane pins the split as one unit', () => {
   assert.equal(manager.find('a').pinnedUrl, null);
   assert.equal(manager.find('b').pinnedUrl, null);
 });
+
+test('numbered split focus activates the matching pane', () => {
+  const manager = fixture(['a', 'b', 'c']);
+  manager.split(['a', 'b', 'c']);
+  manager.activate('a');
+  assert.equal(manager.activateSplitIndex(1), true);
+  assert.equal(manager.activeTabId, 'b');
+  assert.equal(manager.activateSplitIndex(0), true);
+  assert.equal(manager.activeTabId, 'a');
+  assert.equal(manager.activateSplitIndex(3), false);
+});

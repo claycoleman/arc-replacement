@@ -384,6 +384,7 @@ export const en = {
   'threats.fileMessage':
     '{name} matches a known malicious file in {source}. Archway will not open it. The file remains in your download folder; you can delete it there.',
   'window.resizeDevTools': 'Resize developer tools',
+  'window.resizeSidebar': 'Resize sidebar',
   'window.resizeSplit': 'Resize split panes',
   'window.unsavedChanges': 'Leave this page?',
   'window.unsavedChangesDetail': 'Changes you made may not be saved.',
@@ -1433,6 +1434,7 @@ export const en = {
   'window.closeTab': 'Close Tab',
   'window.duplicateTab': 'Duplicate Tab',
   'window.closeOtherTabs': 'Close Other Tabs',
+  'window.archiveBelow': 'Archive Below',
   'window.closeTabsRight': 'Close Tabs to the Right',
   'window.closeSelectedTabs': 'Close {count} Selected Tabs',
   'window.muteSelectedTabs': 'Mute/Unmute Selected Tabs',
