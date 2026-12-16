@@ -244,7 +244,7 @@ export function buildMenu(actions: MenuActions, shortcuts: ShortcutOverrides): M
           accelerator: `CmdOrCtrl+${i + 1}`,
           visible: false,
           acceleratorWorksWhenHidden: true,
-          click: () => actions.selectTab(i === 8 ? -1 : i),
+          click: () => actions.selectTab(i),
         })),
         ...Array.from({ length: 9 }, (_, i): MenuItemConstructorOptions => ({
           label: t('menu.spaceNumber', { number: i + 1 }),

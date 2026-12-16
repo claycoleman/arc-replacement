@@ -1104,6 +1104,10 @@ export const zh = {
   'settings.discardUnusedTabsHint':
     '代码和动画会在您离开的标签页中停止。长时间未查看的标签页也会释放内存，并在您点击时重新加载。正在播放音频或已输入文字的标签页会保留。固定标签页会持续运行，只有在电脑内存不足时才会最后被释放。要让某个网站始终运行，请使用地址栏中的网站菜单。选择“关闭”可让所有标签页保持运行。',
   'menu.settings': '设置…',
+  'settings.favoritesInTabNumbers': '在标签页数字快捷键中计入收藏',
+  'settings.favoritesInTabNumbersHint': '开启后，Ctrl+1 会从第一个收藏开始，然后才是固定和普通标签页。',
+  'settings.ninthTabSelectsLast': 'Ctrl+9 选择最后一个标签页',
+  'settings.ninthTabSelectsLastHint': '关闭后，Ctrl+9 会选择第九个侧边栏项目。',
   'settings.recentTabCycling': '按最近使用的顺序切换标签页',
   'settings.recentTabCyclingHint':
     'Ctrl+Tab 转到您上次使用的标签页。再次快速按下可进一步返回。关闭后，它会跟随标签页列表。',

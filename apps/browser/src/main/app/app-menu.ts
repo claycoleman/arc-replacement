@@ -86,7 +86,8 @@ export function installAppMenu(host: AppMenuHost): void {
         moveTabToNewWindow: inWindow((window) => window.moveActiveTabToNewWindow()),
         selectNextTab: inWindow((window) => selectTab(window, 1)),
         selectPreviousTab: inWindow((window) => selectTab(window, -1)),
-        selectTab: (index) => current()?.tabs.selectByIndex(index),
+        selectTab: (index) =>
+          current()?.selectSidebarIndex(index === 8 && settings.get().ninthTabSelectsLast ? -1 : index),
         switchSpace: (index) => current()?.tabs.switchSpaceByIndex(index),
         switchSpaceRelative: (offset) => current()?.tabs.switchSpaceRelative(offset),
         focusAddress: inWindow((window) => window.toggleAddress()),

@@ -364,7 +364,12 @@
     title={iconLabel}
     tabindex={audio ? 0 : -1}
     aria-pressed={audio ? tab.muted : selected.has(tab.id)}
-    onclick={(e) => (audio ? send({ type: 'toggle-mute', id: tab.id }) : selectTab(e, tab.id))}
+    onclick={(e) =>
+      audio
+        ? send({ type: 'toggle-mute', id: tab.id })
+        : (e.metaKey || e.ctrlKey) && tab.pinnedAway
+          ? send({ type: 'reset-pin-and-open', id: tab.id })
+          : selectTab(e, tab.id)}
     onauxclick={(e) => e.button === 1 && send({ type: 'close-tab', id: tab.id })}
   >
     {@render favicon(tab, 16)}
@@ -646,7 +651,11 @@
                 aria-current={tab.id === activeTabId ? 'page' : undefined}
                 aria-pressed={selected.has(tab.id)}
                 onclick={(e) =>
-                  tab.pinnedAway ? send({ type: 'reset-pinned-tab', id: tab.id }) : selectTab(e, tab.id)}
+                  tab.pinnedAway
+                    ? e.metaKey || e.ctrlKey
+                      ? send({ type: 'reset-pin-and-open', id: tab.id })
+                      : send({ type: 'reset-pinned-tab', id: tab.id })
+                    : selectTab(e, tab.id)}
                 onauxclick={(e) => e.button === 1 && send({ type: 'close-tab', id: tab.id })}
               >
                 {@render favicon(tab, 18, tab.unread)}

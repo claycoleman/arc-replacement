@@ -83,6 +83,9 @@ const HANDLERS: ActionHandlers = {
   'reset-pinned-tab': (w, action) => {
     w.tabs.resetPinned(action.id);
   },
+  'reset-pin-and-open': (w, action) => {
+    w.tabs.resetPinAndOpen(action.id);
+  },
   'switch-space': (w, action) => {
     w.tabs.switchSpace(action.id);
   },

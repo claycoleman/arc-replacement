@@ -22,6 +22,7 @@ export type UiAction =
   | { type: 'open-chat-link'; url: string }
   | { type: 'activate-tab'; id: TabId; animate?: boolean }
   | { type: 'reset-pinned-tab'; id: TabId }
+  | { type: 'reset-pin-and-open'; id: TabId }
   | { type: 'select-tab'; id: TabId; mode: 'toggle' | 'range' }
   | { type: 'clear-tab-selection' }
   | { type: 'clean-tabs' }

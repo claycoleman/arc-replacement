@@ -1166,6 +1166,10 @@ export const tr: Record<MessageKey, string> = {
     'Terk ettiğiniz sekmelerde kod ve animasyonlar durur. Bu süre boyunca görüntülemediğiniz sekmeler ayrıca bellekten çıkar ve tıkladığınızda yeniden yüklenir. Ses çalan ve yazılmış metni olan sekmeler korunur. Sabitlenmiş sekmeler çalışmaya devam eder ve yalnızca bilgisayarın belleği azalınca, diğer bütün sekmelerden sonra bellekten çıkar. Bir siteyi hep çalışır tutmak için adres çubuğundaki site menüsünü kullanın. Hiçbir sekmeyi durdurmamak için Kapalı seçin.',
 
   'menu.settings': 'Ayarlar…',
+  'settings.favoritesInTabNumbers': 'Sekme numarası kısayollarında Favorileri say',
+  'settings.favoritesInTabNumbersHint': 'Açıkken Ctrl+1, sabitlenmiş ve normal sekmelerden önce ilk Favoriden başlar.',
+  'settings.ninthTabSelectsLast': 'Ctrl+9 son sekmeyi seçer',
+  'settings.ninthTabSelectsLastHint': 'Kapalıyken Ctrl+9 dokuzuncu kenar çubuğu öğesini seçer.',
   'settings.recentTabCycling': 'Sekmeler arasında son kullanım sırasıyla geç',
   'settings.recentTabCyclingHint':
     'Ctrl+Tab son kullandığınız sekmeye gider. Daha geriye gitmek için hızlıca yeniden basın. Kapalıyken sekme listesinin sırasını izler.',

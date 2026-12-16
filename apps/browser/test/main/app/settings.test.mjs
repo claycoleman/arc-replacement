@@ -101,6 +101,8 @@ test('unknown or mistyped fields fall back', () => {
       agentTerminal: false,
       agentFloating: false,
       recentTabCycling: true,
+      ninthTabSelectsLast: true,
+      favoritesInTabNumbers: true,
       pageSwipe: true,
       shortcuts: {},
     },

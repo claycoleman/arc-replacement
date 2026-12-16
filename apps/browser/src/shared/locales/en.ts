@@ -1155,6 +1155,11 @@ export const en = {
     "Code and animations stop in tabs you leave. Tabs you haven't viewed for this long also free their memory and reload when you click them. Tabs playing audio and tabs with typed text are kept. Pinned tabs keep running and are emptied only when the computer runs low on memory, after every other tab. To keep a site always running, use the site menu in the address bar. Choose Off to keep every tab running.",
 
   'menu.settings': 'Settings…',
+  'settings.favoritesInTabNumbers': 'Count Favorites in tab number shortcuts',
+  'settings.favoritesInTabNumbersHint':
+    'When on, Ctrl+1 starts with the first Favorite before pinned and unpinned tabs.',
+  'settings.ninthTabSelectsLast': 'Ctrl+9 selects the last tab',
+  'settings.ninthTabSelectsLastHint': 'When off, Ctrl+9 selects the ninth sidebar item instead.',
   'settings.recentTabCycling': 'Switch tabs in recently used order',
   'settings.recentTabCyclingHint':
     'Ctrl+Tab goes to the tab you used last. Press it again quickly to go further back. When off, it follows the tab list.',

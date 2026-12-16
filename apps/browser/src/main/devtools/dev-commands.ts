@@ -15,6 +15,8 @@ const ACTION_COMMAND_PREFIX = '/';
 const ACTION_COMMAND_IDS = new Set([
   'pin-tab',
   'toggle-pinned-section',
+  'collapse-pinned',
+  'expand-pinned',
   'reset-tab',
   'edit-pinned-url',
   'replace-pinned-url',

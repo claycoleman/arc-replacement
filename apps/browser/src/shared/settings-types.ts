@@ -77,6 +77,8 @@ export interface SettingsValues {
   agentTerminal: boolean;
   agentFloating: boolean;
   recentTabCycling: boolean;
+  ninthTabSelectsLast: boolean;
+  favoritesInTabNumbers: boolean;
   pageSwipe: boolean;
   shortcuts: import('./shortcuts').ShortcutOverrides;
 }

@@ -125,6 +125,22 @@
       onchange={(checked) => update({ recentTabCycling: checked })}
     />
   </SettingRow>
+
+  <SettingRow title={t('settings.ninthTabSelectsLast')} hint={t('settings.ninthTabSelectsLastHint')}>
+    <Switch
+      label={t('settings.ninthTabSelectsLast')}
+      checked={values.ninthTabSelectsLast}
+      onchange={(checked) => update({ ninthTabSelectsLast: checked })}
+    />
+  </SettingRow>
+
+  <SettingRow title={t('settings.favoritesInTabNumbers')} hint={t('settings.favoritesInTabNumbersHint')}>
+    <Switch
+      label={t('settings.favoritesInTabNumbers')}
+      checked={values.favoritesInTabNumbers}
+      onchange={(checked) => update({ favoritesInTabNumbers: checked })}
+    />
+  </SettingRow>
   <SettingRow title={t('settings.pageSwipe')} hint={t('settings.pageSwipeHint')}>
     <Switch
       label={t('settings.pageSwipe')}

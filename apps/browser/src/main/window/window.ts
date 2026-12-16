@@ -877,6 +877,15 @@ export class ArchwayWindow {
     );
   }
 
+  selectSidebarIndex(index: number): void {
+    const favorites = this.app.settings.get().favoritesInTabNumbers ? this.app.favorites.list() : [];
+    if (index >= 0 && index < favorites.length) {
+      this.tabs.openOrActivate(favorites[index].url, { reset: true });
+      return;
+    }
+    this.tabs.selectByIndex(index < 0 ? index : index - favorites.length);
+  }
+
   focusSidebar(): void {
     if (this.app.settings.get().panelCollapsed) this.app.updateSettings({ panelCollapsed: false });
     if (this.uiContents.isDestroyed()) return;
@@ -1875,6 +1884,12 @@ export class ArchwayWindow {
         break;
       case 'toggle-pinned-section':
         this.app.updateSettings({ pinnedCollapsed: !this.app.settings.get().pinnedCollapsed });
+        break;
+      case 'collapse-pinned':
+        this.app.updateSettings({ pinnedCollapsed: true });
+        break;
+      case 'expand-pinned':
+        this.app.updateSettings({ pinnedCollapsed: false });
         break;
       case 'edit-pinned-url':
         if (tabs.activeTabId) this.openPinnedEditor(tabs.activeTabId);

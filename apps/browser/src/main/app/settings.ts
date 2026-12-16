@@ -97,6 +97,8 @@ const DEFAULTS: Settings = {
   agentTerminal: false,
   agentFloating: false,
   recentTabCycling: true,
+  ninthTabSelectsLast: true,
+  favoritesInTabNumbers: true,
   pageSwipe: true,
   shortcuts: {},
 };
@@ -192,6 +194,8 @@ export function sanitizeSettings(data: unknown, base: Settings = DEFAULTS): Sett
     agentTerminal,
     agentFloating,
     recentTabCycling,
+    ninthTabSelectsLast,
+    favoritesInTabNumbers,
     pageSwipe,
     shortcuts,
   } = input;
@@ -306,6 +310,9 @@ export function sanitizeSettings(data: unknown, base: Settings = DEFAULTS): Sett
     agentTerminal: typeof agentTerminal === 'boolean' ? agentTerminal : base.agentTerminal,
     agentFloating: typeof agentFloating === 'boolean' ? agentFloating : base.agentFloating,
     recentTabCycling: typeof recentTabCycling === 'boolean' ? recentTabCycling : base.recentTabCycling,
+    ninthTabSelectsLast: typeof ninthTabSelectsLast === 'boolean' ? ninthTabSelectsLast : base.ninthTabSelectsLast,
+    favoritesInTabNumbers:
+      typeof favoritesInTabNumbers === 'boolean' ? favoritesInTabNumbers : base.favoritesInTabNumbers,
     pageSwipe: typeof pageSwipe === 'boolean' ? pageSwipe : base.pageSwipe,
     shortcuts: shortcuts === undefined ? base.shortcuts : sanitizeShortcuts(shortcuts),
   };

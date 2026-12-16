@@ -65,6 +65,8 @@ export type DevCommandId =
   | 'pick-element'
   | 'pin-tab'
   | 'toggle-pinned-section'
+  | 'collapse-pinned'
+  | 'expand-pinned'
   | 'reset-tab'
   | 'edit-pinned-url'
   | 'replace-pinned-url'

@@ -27,6 +27,7 @@ function fixture({ spaces = ['work', 'home'], seeds = {} } = {}) {
           isCurrentlyAudible: () => false,
           getZoomFactor: () => 1,
           navigationHistory: { canGoBack: () => false, canGoForward: () => false, length: () => 0 },
+          loadURL: (url) => ((tab.url = url), Promise.resolve()),
           focus() {},
           send() {},
         },
@@ -363,4 +364,35 @@ test('recent tab cycling exposes a five-tab visual switcher snapshot', () => {
   assert.equal(m.state().tabSwitcher.activeTabId, 'b');
   assert.deepEqual(m.state().tabSwitcher.tabIds.slice(0, 2), ['a', 'b']);
   assert.ok(m.state().tabSwitcher.tabIds.length <= 5);
+});
+
+test('modifier-clicking a pinned-away tab resets it and opens the stray page in a new tab', () => {
+  const { manager: m } = fixture();
+  populate(m, [
+    {
+      id: 'p',
+      url: 'https://other.example/article',
+      pinnedUrl: 'https://app.example/home',
+    },
+  ]);
+  const count = m.tabs.length;
+  assert.equal(m.resetPinAndOpen('p'), true);
+  assert.equal(m.find('p').url, 'https://app.example/home');
+  assert.equal(m.activeTabId !== 'p', true);
+  assert.equal(m.find(m.activeTabId).url, 'https://other.example/article');
+  assert.equal(m.tabs.length, count + 1);
+});
+
+test('number shortcuts count pinned sidebar items before unpinned rows', () => {
+  const { manager: m } = fixture();
+  populate(m, [
+    { id: 'a', url: 'https://a.example/' },
+    { id: 'p', url: 'https://p.example/', pinnedUrl: 'https://p.example/' },
+  ]);
+  m.selectByIndex(0);
+  assert.equal(m.activeTabId, 'p');
+  m.selectByIndex(1);
+  assert.equal(m.activeTabId, 'a');
+  m.selectByIndex(-1);
+  assert.equal(m.activeTabId, 'a');
 });

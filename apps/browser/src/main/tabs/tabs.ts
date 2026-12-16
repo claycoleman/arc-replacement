@@ -1470,16 +1470,21 @@ export class TabManager {
   togglePin(id: TabId): void {
     const tab = this.find(id);
     if (!tab) return;
-    if (tab.pinnedUrl) {
-      tab.pinnedUrl = null;
-      this.openedPinned.delete(id);
-      this.freezer.maybeFreeze(tab);
-    } else {
-      if (tab.isPrivate || !/^https?:/.test(tab.url)) return;
-      this.reanchorOpenedPinned(id);
-      this.openedPinned.set(id, this.previousUnpinnedId(id));
-      tab.pinnedUrl = tab.url;
-      this.freezer.unfreeze(tab);
+    const split = this.splitOf(id);
+    const targets = split && split.length > 1 ? split.flatMap((tabId) => this.find(tabId) ?? []) : [tab];
+    const pin = !tab.pinnedUrl;
+    if (pin && targets.some((target) => target.isPrivate || !/^https?:/.test(target.url))) return;
+    for (const target of targets) {
+      if (!pin) {
+        target.pinnedUrl = null;
+        this.openedPinned.delete(target.id);
+        this.freezer.maybeFreeze(target);
+      } else {
+        this.reanchorOpenedPinned(target.id);
+        this.openedPinned.set(target.id, this.previousUnpinnedId(target.id));
+        target.pinnedUrl = target.url;
+        this.freezer.unfreeze(target);
+      }
     }
     this.changed(true);
   }
@@ -1599,6 +1604,15 @@ export class TabManager {
     tab.pinnedUrl = url;
     this.activate(id);
     this.navigate(url);
+    return true;
+  }
+
+  resetPinAndOpen(id: TabId): boolean {
+    const tab = this.find(id);
+    if (!tab?.pinnedUrl || tab.url === tab.pinnedUrl) return false;
+    const away = tab.url;
+    if (!this.resetPinned(id)) return false;
+    this.open(away);
     return true;
   }
 
@@ -2277,7 +2291,9 @@ export class TabManager {
     const parents = this.liveParents();
     const shown = (tab: Tab) =>
       !tab.group || ![tab.group, ...groupAncestors(parents, tab.group)].some((name) => this.collapsedGroups.has(name));
-    const tab = tabForShortcut(this.listOrder().filter(shown), index);
+    const pinned = this.here.filter((tab) => tab.pinnedUrl && !tab.group);
+    const rows = [...pinned, ...this.listOrder().filter((tab) => shown(tab) && !pinned.includes(tab))];
+    const tab = tabForShortcut(rows, index);
     if (tab) this.activate(tab.id);
   }
 

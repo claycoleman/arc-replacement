@@ -56,7 +56,7 @@
 <style>
   .switcher {
     position: absolute;
-    z-index: 40;
+    z-index: var(--z-overlay);
     top: 68px;
     left: 50%;
     display: flex;
@@ -67,7 +67,7 @@
     transform: translateX(-50%);
     color: var(--text);
     pointer-events: none;
-    animation: menu-in 120ms var(--ease-out);
+    animation: menu-in var(--duration-fast) var(--ease-out);
   }
 
   .tab {
@@ -98,7 +98,7 @@
   .favicon img {
     width: 16px;
     height: 16px;
-    border-radius: 3px;
+    border-radius: var(--radius-xs);
   }
 
   .title {

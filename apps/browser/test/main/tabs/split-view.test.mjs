@@ -324,3 +324,14 @@ test('dragging over the page makes room on the hovered side and clears on drop',
   assert.equal(manager.find('b').view.bounds.x, 0);
   assert.equal(manager.find('a').view.bounds.x, 506);
 });
+
+test('pinning or unpinning one split pane pins the split as one unit', () => {
+  const manager = fixture(['a', 'b']);
+  manager.split(['a', 'b']);
+  manager.togglePin('a');
+  assert.equal(manager.find('a').pinnedUrl, 'https://a.example/');
+  assert.equal(manager.find('b').pinnedUrl, 'https://b.example/');
+  manager.togglePin('b');
+  assert.equal(manager.find('a').pinnedUrl, null);
+  assert.equal(manager.find('b').pinnedUrl, null);
+});
