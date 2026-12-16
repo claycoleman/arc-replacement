@@ -234,6 +234,21 @@ export function devCommands(): readonly DevCommand[] {
   ];
 }
 
+function browserActionScore(input: string, title: string, keywords: string, locale: string): number {
+  const term = input.trim().toLocaleLowerCase(locale);
+  const name = title.toLocaleLowerCase(locale);
+  const words = name.split(/\s+/);
+  const keys = keywords.toLocaleLowerCase(locale);
+  if (!term) return 0;
+  let score = name === term ? 100 : name.startsWith(term) ? 60 : name.includes(term) ? 25 : 0;
+  for (const part of term.split(/\s+/).filter(Boolean)) {
+    if (words.some((word) => word.startsWith(part))) score += 12;
+    else if (name.includes(part)) score += 8;
+    else if (keys.includes(part)) score += 1;
+  }
+  return score;
+}
+
 export function matchBrowserActions(input: string): AddressSuggestion[] {
   const terms = input.trim().toLocaleLowerCase(getLocale()).split(/\s+/).filter(Boolean);
   if (!terms.length) return [];
@@ -243,8 +258,14 @@ export function matchBrowserActions(input: string): AddressSuggestion[] {
       const text = `${command.title} ${command.keywords}`.toLocaleLowerCase(getLocale());
       return terms.every((term) => text.includes(term));
     })
-    .map((command) => ({
-      kind: 'command',
+    .map((command, index) => ({
+      command,
+      index,
+      score: browserActionScore(input, command.title, command.keywords, getLocale()),
+    }))
+    .sort((a, b) => b.score - a.score || a.index - b.index)
+    .map(({ command }) => ({
+      kind: 'command' as const,
       title: command.title,
       url: `${ACTION_COMMAND_PREFIX}${command.id}`,
       commandId: command.id,

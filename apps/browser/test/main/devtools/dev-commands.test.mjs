@@ -130,3 +130,8 @@ test('override commands map to a patch of the current state', () => {
   assert.equal(overridePatch('reset-overrides', current).cacheDisabled, false);
   assert.equal(overridePatch('devtools', current), null);
 });
+
+test('title matches outrank keyword-only matches for directional splits', () => {
+  assert.equal(matchBrowserActions('add right spli')[0]?.commandId, 'split-right');
+  assert.equal(matchBrowserActions('add left spli')[0]?.commandId, 'split-left');
+});

@@ -78,7 +78,7 @@ finish(
 
     await ui.click('.footer-tools .tool-button:first-child');
     assert.deepEqual(taken('open-history'), [{ type: 'open-history' }]);
-    await ui.click('.more-button');
+    await ui.click('.overflow-button');
     const [menu] = taken('open-sidebar-menu');
     assert.equal(menu.kind, 'tabs');
     assert.ok(menu.anchor.width > 0 && menu.footer.width > 0, 'the menu is anchored to the button and the footer');

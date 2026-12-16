@@ -175,7 +175,7 @@
   <button
     bind:this={moreButton}
     type="button"
-    class="footer-button more-button"
+    class="footer-button more-button overflow-button"
     aria-label={t('sidebarMenu.more')}
     title={t('sidebarMenu.more')}
     aria-haspopup="dialog"

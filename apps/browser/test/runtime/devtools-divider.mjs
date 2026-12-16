@@ -95,7 +95,7 @@ app
     });
     await window.loadFile(path.resolve('dist/renderer/index.html'));
     const js = (code) => window.webContents.executeJavaScript(code);
-    const handle = '[role="separator"][aria-orientation="vertical"]';
+    const handle = '[data-tools][role="separator"][aria-orientation="vertical"]';
 
     await eventually(`!!document.querySelector('${handle}')`);
     assert.deepEqual(
@@ -123,7 +123,7 @@ app
 
     divider = { x: 0, y: 600, width: 900, height: 6, value: 40, side: 'bottom' };
     changed();
-    const rowHandle = '[role="separator"][aria-orientation="horizontal"]';
+    const rowHandle = '[data-tools][role="separator"][aria-orientation="horizontal"]';
     await eventually(`!!document.querySelector('${rowHandle}')`);
     actions.length = 0;
     await js(`document.querySelector('${rowHandle}').focus()`);
