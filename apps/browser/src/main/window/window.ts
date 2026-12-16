@@ -117,7 +117,13 @@ import { showCertificateDetails } from '../privacy/certificate-details.js';
 import { saveOfflinePage, openLocalFiles } from './page-files.js';
 import { folderMenuTemplate, siteInfoMenu, tabMenuTemplate } from './window-menus.js';
 import { darkApplies, darkMayApply } from '../library/boosts.js';
-import { SEARCH_ENGINES, buildSearchUrl, resolveSearchEngine, type SearchEngine } from '../address-bar/search.js';
+import {
+  SEARCH_ENGINES,
+  SITE_SEARCH_ENGINES,
+  buildSearchUrl,
+  resolveSearchEngine,
+  type SearchEngine,
+} from '../address-bar/search.js';
 import type { SettingsStore } from '../app/settings.js';
 import type { SiteProtections } from '../privacy/site-protections.js';
 import { clearSiteData, sharedDomain, siteCookies } from '../privacy/site-data.js';
@@ -1803,7 +1809,7 @@ export class ArchwayWindow {
       placeholder: this.app.searchEngine().placeholder,
       mode,
       value,
-      engines: SEARCH_ENGINES.map(({ id, label }) => ({ id, label })),
+      engines: [...SEARCH_ENGINES, ...SITE_SEARCH_ENGINES].map(({ id, label }) => ({ id, label })),
       material: this.material(),
       accent: this.accent(),
       tint: this.menuTint(),

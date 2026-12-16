@@ -87,6 +87,30 @@ export const SEARCH_ENGINES: readonly SearchEngine[] = [
   },
 ];
 
+export const SITE_SEARCH_ENGINES: readonly SearchEngine[] = [
+  {
+    id: 'yt',
+    label: 'YouTube',
+    placeholder: 'Search YouTube',
+    template: 'https://www.youtube.com/results?search_query=%s',
+  },
+  { id: 'gh', label: 'GitHub', placeholder: 'Search GitHub', template: 'https://github.com/search?q=%s' },
+  {
+    id: 'wiki',
+    label: 'Wikipedia',
+    placeholder: 'Search Wikipedia',
+    template: 'https://en.wikipedia.org/w/index.php?search=%s',
+  },
+  { id: 'mdn', label: 'MDN', placeholder: 'Search MDN', template: 'https://developer.mozilla.org/en-US/search?q=%s' },
+  { id: 'npm', label: 'npm', placeholder: 'Search npm', template: 'https://www.npmjs.com/search?q=%s' },
+  {
+    id: 'so',
+    label: 'Stack Overflow',
+    placeholder: 'Search Stack Overflow',
+    template: 'https://stackoverflow.com/search?q=%s',
+  },
+];
+
 export function isValidSearchTemplate(template: string | null | undefined): template is string {
   if (!template || !template.includes('%s')) return false;
   try {
@@ -106,7 +130,7 @@ export function resolveSearchEngine(id: SearchEngineId, customTemplate: string |
       template: customTemplate,
     };
   }
-  return SEARCH_ENGINES.find((engine) => engine.id === id) ?? defaultEngine();
+  return [...SEARCH_ENGINES, ...SITE_SEARCH_ENGINES].find((engine) => engine.id === id) ?? defaultEngine();
 }
 
 export function buildSearchUrl(engine: SearchEngine, query: string): string {

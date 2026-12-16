@@ -151,7 +151,13 @@ import { PermissionStore } from './privacy/permissions.js';
 import { RequestRuleStore } from './devtools/request-rules.js';
 import { SessionStore, pinnedOnly, type SavedSession } from './tabs/persistence.js';
 import { ClosedTabStore, MAX_CLOSED_TABS } from './tabs/closed-tabs.js';
-import { SEARCH_ENGINES, buildSearchUrl, isValidSearchTemplate, resolveSearchEngine } from './address-bar/search.js';
+import {
+  SEARCH_ENGINES,
+  SITE_SEARCH_ENGINES,
+  buildSearchUrl,
+  isValidSearchTemplate,
+  resolveSearchEngine,
+} from './address-bar/search.js';
 import { SETTINGS_FILE_FORMAT, SettingsStore, parseSettingsFile, withoutLocalKeys } from './app/settings.js';
 import { FolderSync, pinsOf, pinsWindow, samePins } from './library/folder-sync.js';
 import { ProfileRegistry, profileArguments, initializeProfile } from './app/profiles.js';
@@ -1053,7 +1059,7 @@ function startBrowser(): void {
       values,
       downloadDirectory: values.downloadDirectory ?? app.getPath('downloads'),
       defaultBrowser: isDefaultBrowser(),
-      engines: SEARCH_ENGINES.map(({ id, label }) => ({ id, label })),
+      engines: [...SEARCH_ENGINES, ...SITE_SEARCH_ENGINES].map(({ id, label }) => ({ id, label })),
       customTemplateValid: isValidSearchTemplate(values.customSearchTemplate),
       version: app.getVersion(),
       update: updater.status(),

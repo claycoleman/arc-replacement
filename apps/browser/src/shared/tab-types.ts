@@ -15,7 +15,22 @@ export const SETTINGS_URL = 'archway://settings/';
 export type CommandPage = 'downloads' | 'bookmarks';
 
 export type SearchEngineId =
-  'google' | 'yandex' | 'duckduckgo' | 'bing' | 'brave' | 'ecosia' | 'startpage' | 'kagi' | 'chatgpt' | 'custom';
+  | 'google'
+  | 'yandex'
+  | 'duckduckgo'
+  | 'bing'
+  | 'brave'
+  | 'ecosia'
+  | 'startpage'
+  | 'kagi'
+  | 'chatgpt'
+  | 'yt'
+  | 'gh'
+  | 'wiki'
+  | 'mdn'
+  | 'npm'
+  | 'so'
+  | 'custom';
 export type ThemeSource = 'system' | 'light' | 'dark';
 export type SecureDnsSetting = 'off' | 'automatic' | 'cloudflare' | 'google' | 'quad9';
 export type PageLanguage = 'tr' | 'en';

@@ -28,6 +28,22 @@ npm test
 npm run package:linux
 ```
 
+## Separate personal and work browsers
+
+Archway can run fully independent browser identities from one installed binary by giving each instance its own Chromium user-data directory. Cookies, sign-ins, extensions, history, settings, passwords and local browser state stay in that directory.
+
+```sh
+# macOS
+open -n /Applications/Archway.app --args --user-data-dir="$HOME/Library/Application Support/Archway Personal"
+open -n /Applications/Archway.app --args --user-data-dir="$HOME/Library/Application Support/Archway Work"
+
+# Linux
+archway --user-data-dir="$HOME/.config/archway-personal"
+archway --user-data-dir="$HOME/.config/archway-work"
+```
+
+These are independent processes, not merely separate Spaces. OS-level identities such as the bundle identifier, notification permission, camera/microphone permission and default-browser registration remain shared on macOS.
+
 ## Scope and parity
 
 - `docs/ARC_PARITY_SCOPE.md` — product scope, architecture, security requirements, and delivery tiers.
