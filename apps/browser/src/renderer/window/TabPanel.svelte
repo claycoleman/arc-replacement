@@ -261,6 +261,14 @@
   onDestroy(() => clearTimeout(organizedTimer));
 
   const spaceSwipe = new SpaceSwipe((id) => send({ type: 'switch-space', id }));
+  function spaceMouseButton(event: MouseEvent): void {
+    if (event.button !== 3 && event.button !== 4) return;
+    const index = spaces.findIndex((space) => space.id === activeSpaceId);
+    if (index < 0 || spaces.length < 2) return;
+    event.preventDefault();
+    const direction = event.button === 3 ? -1 : 1;
+    send({ type: 'switch-space', id: spaces[(index + direction + spaces.length) % spaces.length].id });
+  }
   $effect(() => spaceSwipe.showSpace(activeSpaceId, spaces));
 
   function focusSelect(node: HTMLInputElement): void {
@@ -557,6 +565,7 @@
   class:dragging={drag.dragId !== null}
   aria-label={t('tabPanel.tabs')}
   onwheel={(event) => spaceSwipe.wheel(event, spaces, activeSpaceId)}
+  onauxclick={spaceMouseButton}
   oncontextmenu={(event) => {
     // Rows open their own menus first; only empty sidebar space gets the sidebar menu.
     if (event.defaultPrevented || (event.target as Element).closest('input, textarea, [contenteditable="true"]'))
