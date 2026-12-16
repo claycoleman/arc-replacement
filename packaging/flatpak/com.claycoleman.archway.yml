@@ -1,0 +1,68 @@
+# Flathub manifest draft: repackages the official Archway AppImage for x86_64 and aarch64.
+# Flatpak updates the app, so Archway's own updater stays off (it only runs inside an AppImage).
+app-id: com.claycoleman.archway
+runtime: org.freedesktop.Platform
+runtime-version: '24.08'
+sdk: org.freedesktop.Sdk
+base: org.electronjs.Electron2.BaseApp
+base-version: '24.08'
+command: archway
+separate-locales: false
+finish-args:
+  - --share=ipc
+  - --share=network
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --socket=pulseaudio
+  - --device=all
+  - --filesystem=xdg-download
+  - --talk-name=org.freedesktop.Notifications
+  - --talk-name=org.freedesktop.secrets
+  - --talk-name=org.kde.kwalletd5
+  - --talk-name=org.kde.kwalletd6
+  - --talk-name=org.freedesktop.ScreenSaver
+  - --own-name=org.mpris.MediaPlayer2.chromium.*
+  - --env=ELECTRON_TRASH=gio
+modules:
+  - name: archway
+    buildsystem: simple
+    sources:
+      - type: file
+        only-arches: [x86_64]
+        url: https://github.com/claycoleman/arc-replacement/releases/download/v0.5.24/Archway-0.5.24-x64.AppImage
+        sha256: afeccdc4036ecac1a510d39b7bc533c1ee236ecdb3e2384c10ca6584f0ad6cad
+        dest-filename: archway.AppImage
+        x-checker-data:
+          type: json
+          url: https://api.github.com/repos/claycoleman/arc-replacement/releases/latest
+          version-query: .tag_name | sub("^v"; "")
+          url-query: .assets[] | select(.name == "Archway-" + $version + "-x64.AppImage") | .browser_download_url
+      - type: file
+        only-arches: [aarch64]
+        # The first release with an arm64 AppImage sets this URL and sum.
+        url: https://github.com/claycoleman/arc-replacement/releases/download/v0.5.24/Archway-0.5.24-arm64.AppImage
+        sha256: 0000000000000000000000000000000000000000000000000000000000000000
+        dest-filename: archway.AppImage
+        x-checker-data:
+          type: json
+          url: https://api.github.com/repos/claycoleman/arc-replacement/releases/latest
+          version-query: .tag_name | sub("^v"; "")
+          url-query: .assets[] | select(.name == "Archway-" + $version + "-arm64.AppImage") | .browser_download_url
+      - type: file
+        path: com.claycoleman.archway.desktop
+      - type: file
+        path: com.claycoleman.archway.metainfo.xml
+      - type: script
+        dest-filename: archway.sh
+        commands:
+          # zypak runs Chromium's sandbox through Flatpak instead of chrome-sandbox or user namespaces.
+          - exec zypak-wrapper /app/archway/archway "$@"
+    build-commands:
+      - chmod +x archway.AppImage
+      - ./archway.AppImage --appimage-extract >/dev/null
+      - cd squashfs-root && rm -rf AppRun archway.desktop archway.png .DirIcon usr chrome-sandbox
+      - cp -a squashfs-root /app/archway
+      - install -Dm755 archway.sh /app/bin/archway
+      - install -Dm644 com.claycoleman.archway.desktop /app/share/applications/com.claycoleman.archway.desktop
+      - install -Dm644 com.claycoleman.archway.metainfo.xml /app/share/metainfo/com.claycoleman.archway.metainfo.xml
+      - install -Dm644 /app/archway/resources/brand/icon-512.png /app/share/icons/hicolor/512x512/apps/com.claycoleman.archway.png

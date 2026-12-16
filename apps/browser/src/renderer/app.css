@@ -1,0 +1,243 @@
+@import './public/tokens.css';
+@import './public/controls.css';
+
+:root {
+  --surface-strong: #f7f7f8;
+  --surface-menu: var(--surface-strong);
+  --well: #e2e2e6;
+  --focus: var(--accent);
+  --on-accent: #ffffff;
+  --shadow: 0 0 0 0.5px rgb(16 18 24 / 0.1), 0 1px 2px rgb(16 18 24 / 0.06);
+  --window: var(--bg);
+  --chrome-base: var(--bg);
+  --page-shadow: 0 0 0 0.5px rgb(16 18 24 / 0.09), 0 4px 16px rgb(16 18 24 / 0.06);
+  --page-divider: rgb(16 18 24 / 0.06);
+  --page-empty: #f6f6f7;
+  --badge: var(--bg);
+  --rim: none;
+
+  --radius: var(--radius-lg);
+  --chrome-control-size: var(--control-lg);
+  --font-size: var(--text-md);
+  --font-size-small: var(--text-xs);
+  --transition: var(--duration-fast) ease-out;
+
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-material='glass']) {
+    --surface-strong: #232327;
+    --well: #141416;
+    --shadow: 0 0 0 0.5px rgb(255 255 255 / 0.1), 0 1px 3px rgb(0 0 0 / 0.4);
+    --page-shadow: 0 0 0 0.5px rgb(255 255 255 / 0.09), 0 4px 16px rgb(0 0 0 / 0.5);
+    --page-divider: rgb(255 255 255 / 0.06);
+    --page-empty: #0e0e10;
+    color-scheme: dark;
+  }
+}
+
+:root[data-material='glass'] {
+  --window: transparent;
+  --warn: #a34a06;
+  --bg: transparent;
+  --chrome-base: rgb(250 247 243 / 0.22);
+  --surface: rgb(255 255 255 / 0.55);
+  --surface-strong: rgb(255 255 255 / 0.82);
+  --surface-menu: #fbfaf8;
+  --surface-hover: rgb(16 18 24 / 0.06);
+  --well: rgb(16 18 24 / 0.06);
+  --border: rgb(16 18 24 / 0.12);
+  --text-muted: rgb(40 42 48 / 0.7);
+  --shadow: 0 0 0 0.5px rgb(16 18 24 / 0.1), 0 1px 3px rgb(16 18 24 / 0.08);
+  --page-shadow: 0 0 0 0.5px rgb(16 18 24 / 0.13), 0 10px 28px rgb(16 18 24 / 0.12);
+  --page-divider: rgb(16 18 24 / 0.06);
+  --page-empty: #f3f4f6;
+  --badge: #eceef1;
+  --rim: inset 0 0 0 0.5px rgb(255 255 255 / 0.6), inset 0 1px 0 rgb(255 255 255 / 0.5);
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-material='glass'] {
+    --chrome-base: rgb(0 0 0 / 0.32);
+    --surface: rgb(255 255 255 / 0.08);
+    --surface-strong: rgb(255 255 255 / 0.13);
+    --surface-menu: #2a2c30;
+    --surface-hover: rgb(255 255 255 / 0.07);
+    --well: rgb(0 0 0 / 0.17);
+    --border: rgb(255 255 255 / 0.1);
+    --text: #f4f4f7;
+    --text-muted: rgb(235 235 245 / 0.64);
+    --shadow: 0 0 0 0.5px rgb(255 255 255 / 0.14), 0 1px 2px rgb(0 0 0 / 0.2);
+    --page: #1f2124;
+    --page-shadow: 0 0 0 0.5px rgb(255 255 255 / 0.17), 0 12px 30px rgb(0 0 0 / 0.24);
+    --page-divider: rgb(255 255 255 / 0.06);
+    --page-empty: #1b1c1f;
+    --badge: #2a2c30;
+    --rim: inset 0 0 0 0.5px rgb(255 255 255 / 0.22), inset 0 1px 0 rgb(255 255 255 / 0.12);
+    color-scheme: dark;
+  }
+}
+
+@media (prefers-contrast: more) {
+  :root[data-material='glass'] {
+    --chrome-base: rgb(246 245 243 / 0.94);
+    --surface: #fff;
+    --well: rgb(0 0 0 / 0.08);
+    --text-muted: #45464a;
+  }
+}
+
+@media (prefers-color-scheme: dark) and (prefers-contrast: more) {
+  :root[data-material='glass'] {
+    --chrome-base: rgb(21 21 23 / 0.95);
+    --surface: #37383c;
+    --well: rgb(0 0 0 / 0.32);
+    --text-muted: #d0d1d5;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--window);
+  transition: background-color var(--transition);
+  color: var(--text);
+  font: var(--font-size) / 1.35 var(--font);
+  overflow: hidden;
+  user-select: none;
+  -webkit-font-smoothing: antialiased;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+}
+
+button:not(:disabled) {
+  cursor: pointer;
+}
+
+::selection {
+  background: rgb(109 74 255 / 0.2);
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --transition: 0ms;
+  }
+}
+
+:root {
+  --card-sidebar-top: rgb(220 220 248 / 0.92);
+  --card-sidebar-bottom: rgb(248 230 236 / 0.92);
+  --card-frame-alpha: 0.92;
+  --card-tile: rgb(60 60 140 / 0.06);
+  --card-active: rgb(255 255 255 / 0.9);
+  --card-shadow: 0 1px 2px rgb(40 40 90 / 0.08), 0 2px 8px rgb(40 40 90 / 0.06);
+  --page-veil: rgb(from var(--page) r g b / 0.74);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --card-sidebar-top: rgb(31 34 46 / 0.94);
+    --card-sidebar-bottom: rgb(58 52 96 / 0.94);
+    --card-frame-alpha: 0.94;
+    --card-tile: rgb(255 255 255 / 0.07);
+    --card-active: rgb(255 255 255 / 0.13);
+    --card-shadow: 0 1px 2px rgb(0 0 0 / 0.18);
+    --page-veil: rgb(from var(--page) r g b / 0.82);
+  }
+}
+
+:root[data-material='glass'] {
+  --card-sidebar-top: rgb(220 220 248 / 0.22);
+  --card-sidebar-bottom: rgb(248 230 236 / 0.22);
+  /* Same glass as the website's product demo, so the app and the site show one tone. */
+  --card-frame-alpha: 0.32;
+  --page-veil: rgb(from var(--page) r g b / 0.3);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-material='glass'] {
+    --card-sidebar-top: rgb(31 34 46 / 0.32);
+    --card-sidebar-bottom: rgb(58 52 96 / 0.32);
+  }
+}
+
+:root[data-frame]:not([data-mode='private']) {
+  --page: color-mix(in srgb, var(--frame-primary) 4%, #ffffff);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-frame]:not([data-mode='private']) {
+    --page: color-mix(in srgb, var(--frame-primary) 12%, #15171a);
+  }
+}
+
+:root[data-mode='developer'] body::after {
+  position: fixed;
+  z-index: var(--z-top);
+  inset: 0;
+  border-radius: var(--window-radius, 16px);
+  box-shadow:
+    inset 0 0 0 2px var(--accent),
+    inset 0 0 14px 1px color-mix(in srgb, var(--accent) 50%, transparent),
+    inset 0 0 56px color-mix(in srgb, var(--accent) 16%, transparent);
+  content: '';
+  pointer-events: none;
+  animation: developer-glow 3.6s ease-in-out infinite alternate;
+}
+
+@keyframes developer-glow {
+  from {
+    opacity: 0.72;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-mode='developer'] body::after {
+    animation: none;
+  }
+}
+
+:root:root[data-mode='private'] {
+  --window: #111113;
+  --bg: #111113;
+  --chrome-base: #111113;
+  --surface: #1b1b1e;
+  --surface-strong: #242428;
+  --surface-menu: #242428;
+  --surface-hover: rgb(255 255 255 / 0.06);
+  --well: #0a0a0b;
+  --border: #2a2a2e;
+  --text: #ececee;
+  --text-muted: #8b8c93;
+  --on-accent: #111113;
+  --shadow: none;
+  --rim: none;
+  --page: #0e0e10;
+  --page-shadow: 0 0 0 1px #232327;
+  --page-divider: rgb(255 255 255 / 0.07);
+  --page-empty: #0e0e10;
+  --badge: #242428;
+  color-scheme: dark;
+}

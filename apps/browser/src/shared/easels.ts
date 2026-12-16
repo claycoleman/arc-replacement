@@ -1,0 +1,67 @@
+export const EASELS_URL = 'archway://easels/';
+export const MAX_CLIP_CHARS = 400_000;
+export const EaselChannel = {
+  list: 'archway-easels:list',
+  open: 'archway-easels:open',
+  create: 'archway-easels:create',
+  rename: 'archway-easels:rename',
+  remove: 'archway-easels:remove',
+  add: 'archway-easels:add',
+  patch: 'archway-easels:patch',
+  removeItem: 'archway-easels:remove-item',
+  changed: 'archway-easels:changed',
+} as const;
+export interface EaselClip {
+  id: string;
+  kind: 'clip';
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  src: string;
+  url: string;
+  title: string;
+}
+interface EaselNote {
+  id: string;
+  kind: 'note';
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  text: string;
+}
+interface EaselStroke {
+  id: string;
+  kind: 'stroke';
+  color: string;
+  width: number;
+  points: number[];
+}
+export type EaselItem = EaselClip | EaselNote | EaselStroke;
+export interface Easel {
+  id: string;
+  name: string;
+  updatedAt: number;
+  items: EaselItem[];
+}
+export interface EaselSummary {
+  id: string;
+  name: string;
+  count: number;
+}
+interface EaselList {
+  easels: EaselSummary[];
+  writable: boolean;
+}
+export interface EaselApi {
+  list(): Promise<EaselList | null>;
+  open(id: string): Promise<Easel | null>;
+  create(name: string): Promise<string | null>;
+  rename(id: string, name: string): Promise<boolean>;
+  remove(id: string): Promise<boolean>;
+  add(id: string, item: unknown): Promise<EaselItem | null>;
+  patch(id: string, itemId: string, patch: unknown): Promise<boolean>;
+  removeItem(id: string, itemId: string): Promise<boolean>;
+  onChange(listener: () => void): () => void;
+}

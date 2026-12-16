@@ -1,0 +1,63 @@
+import type { WebContents } from 'electron';
+import type { RequestRule } from '../../shared/types.js';
+import { emulatedUserAgent } from '../devtools/devices.js';
+import { detachDebugger, sendCommands } from '../devtools/page-debugger.js';
+import { hasOverrides, overrideCommands } from '../devtools/page-overrides.js';
+import {
+  pausedRequestCommand,
+  type HeaderValue,
+  type InterceptPattern,
+  type PausedRequest,
+} from '../devtools/request-rules.js';
+import type { Tab } from './tab.js';
+
+export function needsDebugger(tab: Tab): boolean {
+  return tab.emulation !== null || tab.agent !== null || hasOverrides(tab.overrides);
+}
+
+export function releaseDebugger(tab: Tab, contents: WebContents): void {
+  if (!needsDebugger(tab)) detachDebugger(contents);
+}
+
+export function rulesFor(tab: Tab, userRules: readonly RequestRule[]): readonly RequestRule[] {
+  const agentRules = tab.agent?.rules ?? [];
+  return tab.overrides.requestRules ? [...agentRules, ...userRules] : agentRules;
+}
+
+const TRACED_REQUESTS: InterceptPattern[] = [
+  { urlPattern: '*', resourceType: 'Fetch', requestStage: 'Request' },
+  { urlPattern: '*', resourceType: 'XHR', requestStage: 'Request' },
+];
+
+export async function pushOverrides(
+  tab: Tab,
+  contents: WebContents,
+  userRules: readonly RequestRule[],
+  tracing = false,
+): Promise<void> {
+  const traced = tracing && tab.agent !== null ? TRACED_REQUESTS : [];
+  await sendCommands(
+    contents,
+    overrideCommands(
+      tab.overrides,
+      emulatedUserAgent(tab.emulation),
+      rulesFor(tab, userRules),
+      tab.agent !== null,
+      traced,
+    ),
+  );
+  releaseDebugger(tab, contents);
+}
+
+export function answerPausedRequest(
+  contents: WebContents,
+  rules: readonly RequestRule[],
+  paused: PausedRequest,
+  extraHeaders: readonly HeaderValue[] = [],
+): void {
+  const { method, params } = pausedRequestCommand(rules, paused, extraHeaders);
+  contents.debugger.sendCommand(method, params).catch(() => {
+    if (contents.isDestroyed() || !contents.debugger.isAttached()) return;
+    contents.debugger.sendCommand('Fetch.continueRequest', { requestId: paused.requestId }).catch(() => undefined);
+  });
+}

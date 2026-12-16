@@ -1,0 +1,11 @@
+[Desktop Entry]
+Name=Archway
+GenericName=Web Browser
+Comment=A fast, privacy-minded web browser
+Exec=archway %U
+Terminal=false
+Type=Application
+Icon=com.claycoleman.archway
+StartupWMClass=archway
+Categories=Network;WebBrowser;
+MimeType=text/html;x-scheme-handler/http;x-scheme-handler/https;

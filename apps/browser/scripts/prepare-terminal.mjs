@@ -1,0 +1,14 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
+const directory = path.dirname(require.resolve('node-pty/package.json'));
+const prebuilds = path.join(directory, 'prebuilds');
+const helpers = [path.join(directory, 'build', 'Release', 'spawn-helper')];
+if (fs.existsSync(prebuilds)) {
+  for (const name of fs.readdirSync(prebuilds)) helpers.push(path.join(prebuilds, name, 'spawn-helper'));
+}
+for (const helper of helpers) {
+  if (fs.existsSync(helper)) fs.chmodSync(helper, 0o755);
+}

@@ -1,0 +1,253 @@
+{
+  "name": "archway-browser",
+  "productName": "Archway",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "description": "An Arc-style Chromium browser with spaces, vertical tabs, command bar, split view, and Arc import.",
+  "homepage": "https://github.com/claycoleman/arc-replacement",
+  "author": "Clayton Coleman",
+  "repository": "https://github.com/claycoleman/arc-replacement",
+  "main": "dist/main/main.js",
+  "desktopName": "archway.desktop",
+  "scripts": {
+    "postinstall": "node scripts/prepare-terminal.mjs",
+    "build": "npm run build:main && npm run build:preload && npm run build:renderer && npm run build:native",
+    "build:native": "node scripts/build-native.mjs",
+    "build:main": "node -e \"for (const dir of ['dist/main', 'dist/shared']) require('node:fs').rmSync(dir, { recursive: true, force: true })\" && npm exec tsc -- -p tsconfig.main.json",
+    "build:preload": "node scripts/build-preload.mjs",
+    "build:renderer": "vite build",
+    "typecheck": "npm exec tsc -- -p tsconfig.main.json --noEmit && npm exec tsc -- -p tsconfig.preload.json && npm exec svelte-check -- --tsconfig ./tsconfig.renderer.json",
+    "lint": "npm exec eslint -- .",
+    "format": "npm exec prettier -- --write .",
+    "format:check": "npm exec prettier -- --check .",
+    "test:prepare": "npm exec install-electron && npm run build:main && npm run build:preload",
+    "test": "npm run test:prepare && node --test \"test/**/*.test.{mjs,js}\"",
+    "test:shared": "npm run test:prepare && node --test \"test/!(platform)/**/*.test.{mjs,js}\"",
+    "test:macos": "npm run test:shared -- \"test/platform/macos/**/*.test.mjs\"",
+    "test:windows": "npm run test:shared -- \"test/platform/windows/**/*.test.mjs\"",
+    "test:linux": "npm run test:shared -- \"test/platform/linux/**/*.test.mjs\"",
+    "test:runtime": "npm run build && node scripts/test-runtime.mjs",
+    "check:static": "npm run lint && npm run format:check && npm run typecheck",
+    "check": "npm run check:static && npm test",
+    "bench": "npm run build && node scripts/bench.mjs",
+    "check:tab-organize": "npm run build && node scripts/check-tab-organize.mjs",
+    "bench:backend": "npm run build:main && node scripts/bench-backend.mjs",
+    "bench:interface": "npm run build:renderer && node scripts/bench-interface.mjs",
+    "start": "npm run build && node scripts/launch-branded.mjs",
+    "dev": "npm run build:main && npm run build:preload && npm run build:native && node scripts/dev.mjs",
+    "package:mac": "npm run build && npm exec electron-builder -- --mac",
+    "package:win": "npm run build && npm exec electron-builder -- --win",
+    "package:linux": "npm run build && npm exec electron-builder -- --linux"
+  },
+  "devDependencies": {
+    "@electron/osx-sign": "^2.7.2",
+    "@eslint/js": "^10.0.1",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@mozilla/readability": "^0.6.0",
+    "@sveltejs/vite-plugin-svelte": "^7.3.3",
+    "@types/node": "^24.19.5",
+    "@xterm/addon-fit": "^0.11.0",
+    "@xterm/xterm": "^6.0.0",
+    "bippy": "^0.7.3",
+    "darkreader": "4.9.135",
+    "dompurify": "^3.5.1",
+    "electron": "github:castlabs/electron-releases#v45.5.0+wvcus",
+    "electron-builder": "^26.18.0",
+    "eslint": "^10.17.0",
+    "eslint-config-prettier": "^10.2.0",
+    "eslint-plugin-svelte": "^3.24.1",
+    "fast-check": "^4.11.0",
+    "globals": "^17.15.0",
+    "marked": "^18.4.1",
+    "prettier": "^3.10.2",
+    "prettier-plugin-svelte": "^4.2.0",
+    "svelte": "^5.60.2",
+    "svelte-check": "^4.8.0",
+    "tar": "^8.1.7",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.75.0",
+    "uqr": "^0.1.3",
+    "vite": "^8.4.2"
+  },
+  "build": {
+    "appId": "com.claycoleman.archway",
+    "npmRebuild": false,
+    "electronDownload": {
+      "mirror": "https://github.com/castlabs/electron-releases/releases/download/"
+    },
+    "productName": "Archway",
+    "directories": {
+      "output": "build/release"
+    },
+    "asarUnpack": [
+      "dist/native/**/*",
+      "node_modules/node-pty/prebuilds/**/*",
+      "node_modules/node-pty/build/**/*"
+    ],
+    "files": [
+      "dist/main/**/*",
+      "dist/native/**/*",
+      "dist/preload/**/*",
+      "dist/page-scripts/**/*",
+      "dist/renderer/**/*",
+      "dist/shared/**/*",
+      "!node_modules/@anthropic-ai/claude-agent-sdk-*/**/*",
+      "!**/*.map",
+      "!node_modules/**/*.{ts,cts,mts}",
+      "!node_modules/@agentclientprotocol/sdk/schema/**",
+      "!node_modules/@agentclientprotocol/sdk/dist/{mcp,nes,transports,v2}/**",
+      "!node_modules/@anthropic-ai/claude-agent-sdk/{bridge.mjs,browser-sdk.js,core.mjs,core-*.mjs,extractFromBunfs.js}",
+      "!node_modules/@ghostery/*/dist/{esm/**,*.umd.min.js}",
+      "!node_modules/@remusao/*/dist/esm/**",
+      "!node_modules/{tldts,tldts-core,tldts-experimental}/{bin/**,dist/es6/**,dist/*.min.js}",
+      "!node_modules/js-yaml/{bin,dist}/**",
+      "!node_modules/argparse/**",
+      "!node_modules/node-addon-api/**",
+      "!node_modules/node-pty/{deps,scripts,src,third_party,typings}/**",
+      "!node_modules/node-pty/lib/**/*.test.js",
+      "!node_modules/node-pty/prebuilds/*/*.pdb",
+      "!node_modules/zod/{mini,v3,v4-mini,v4/mini}/**",
+      "!node_modules/zod/**/*.cjs",
+      "package.json",
+      "THIRD_PARTY_NOTICES.md"
+    ],
+    "extraResources": [
+      {
+        "from": "resources/icon-512.png",
+        "to": "brand/icon-512.png"
+      },
+      {
+        "from": "build/tr.lproj/InfoPlist.strings",
+        "to": "tr.lproj/InfoPlist.strings"
+      },
+      {
+        "from": "build/zh_CN.lproj/InfoPlist.strings",
+        "to": "zh_CN.lproj/InfoPlist.strings"
+      }
+    ],
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "claycoleman",
+        "repo": "arc-replacement"
+      }
+    ],
+    "protocols": [
+      {
+        "name": "Web sayfas\u0131",
+        "schemes": [
+          "http",
+          "https"
+        ]
+      }
+    ],
+    "mac": {
+      "files": [
+        "package.json",
+        "!node_modules/node-pty/prebuilds/win32-*/**/*"
+      ],
+      "target": [
+        "dmg",
+        "zip"
+      ],
+      "category": "public.app-category.productivity",
+      "hardenedRuntime": true,
+      "entitlements": "build/entitlements.mac.plist",
+      "entitlementsInherit": "build/entitlements.mac.plist",
+      "sign": "./scripts/sign-mac.mjs",
+      "extendInfo": {
+        "NSCameraUsageDescription": "Websites can use your camera when you allow it.",
+        "NSDesktopFolderUsageDescription": "Archway lists the screenshots you take in its downloads when you turn this on in Settings.",
+        "NSDocumentsFolderUsageDescription": "Archway saves files you download here and lists screenshots saved here when you turn this on in Settings.",
+        "NSDownloadsFolderUsageDescription": "Archway saves files you download here and lists screenshots saved here when you turn this on in Settings.",
+        "NSMicrophoneUsageDescription": "Websites can use your microphone when you allow it.",
+        "NSLocationUsageDescription": "Websites can see your location when you allow it.",
+        "NSLocationWhenInUseUsageDescription": "Websites can see your location when you allow it."
+      },
+      "artifactName": "Archway-${version}-${arch}.${ext}"
+    },
+    "win": {
+      "files": [
+        "package.json",
+        "!node_modules/node-pty/prebuilds/darwin-*/**/*"
+      ],
+      "target": "nsis",
+      "icon": "resources/icon-512.png",
+      "signtoolOptions": {
+        "sign": "./scripts/sign-win.mjs"
+      },
+      "publish": [
+        {
+          "provider": "github",
+          "owner": "claycoleman",
+          "repo": "arc-replacement",
+          "channel": "latest-win"
+        }
+      ],
+      "artifactName": "Archway-${version}-${arch}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "include": "build/installer.nsh"
+    },
+    "linux": {
+      "files": [
+        "package.json",
+        "!node_modules/node-pty/prebuilds/win32-*/**/*",
+        "!node_modules/node-pty/prebuilds/darwin-*/**/*"
+      ],
+      "target": "AppImage",
+      "category": "Productivity",
+      "syncDesktopName": true,
+      "icon": "resources/icon-512.png",
+      "mimeTypes": [
+        "x-scheme-handler/http",
+        "x-scheme-handler/https"
+      ],
+      "artifactName": "Archway-${version}-${arch}.${ext}"
+    },
+    "electronLanguages": [
+      "tr",
+      "en",
+      "zh-CN"
+    ],
+    "electronFuses": {
+      "runAsNode": false,
+      "enableCookieEncryption": true,
+      "enableNodeOptionsEnvironmentVariable": false,
+      "enableNodeCliInspectArguments": false,
+      "enableEmbeddedAsarIntegrityValidation": true,
+      "onlyLoadAppFromAsar": true,
+      "grantFileProtocolExtraPrivileges": true,
+      "resetAdHocDarwinSignature": true
+    },
+    "appImage": {
+      "executableArgs": []
+    }
+  },
+  "dependencies": {
+    "@agentclientprotocol/sdk": "^2.15.0",
+    "@anthropic-ai/claude-agent-sdk": "^0.3.346",
+    "@ghostery/adblocker": "^2.20.3",
+    "@ghostery/adblocker-electron": "^2.20.3",
+    "electron-updater": "^6.8.11",
+    "node-pty": "^1.1.0",
+    "parse5": "^8.1.1",
+    "tldts": "^7.6.7",
+    "zod": "^4.6.7"
+  },
+  "engines": {
+    "node": ">=22.12"
+  },
+  "overrides": {
+    "http-cache-semantics": "^4.3.0",
+    "minimatch@>=7": "^11.0.1",
+    "app-builder-lib": {
+      "tar": "$tar"
+    },
+    "node-gyp": {
+      "tar": "file:../../vendor/node-gyp-tar"
+    }
+  }
+}

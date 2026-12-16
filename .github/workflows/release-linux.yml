@@ -1,0 +1,166 @@
+name: Release (Linux)
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        required: true
+        type: string
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing release tag to rebuild, e.g. v0.2.0
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  config:
+    runs-on: ubuntu-24.04
+    outputs:
+      linux: ${{ steps.package.outputs.linux }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.tag }}
+      - id: package
+        run: node -p '"linux=" + Boolean(require("./apps/browser/package.json").build?.linux)' >> "$GITHUB_OUTPUT"
+
+  linux:
+    needs: config
+    if: needs.config.outputs.linux == 'true'
+    name: linux (${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x64
+            runner: ubuntu-24.04
+            provenance: linux
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+            provenance: linux-arm64
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    defaults:
+      run:
+        working-directory: apps/browser
+        shell: bash
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
+      ARCH: ${{ matrix.arch }}
+      PROVENANCE: ${{ matrix.provenance }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.TAG }}
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: apps/browser/package-lock.json
+      - name: Prepare the Linux runner
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends xvfb libgtk-3-0t64 libnss3 libasound2t64 dbus-x11 gnome-keyring libsecret-1-0
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - run: npm ci
+      - run: npm run check:static
+      - run: npm run test:linux
+      - run: npm run build
+      - name: Run Electron tests with a display and an unlocked test keyring
+        env:
+          XDG_CURRENT_DESKTOP: GNOME
+        run: |
+          dbus-run-session -- bash -e -c '
+            printf "%s" "archway-ci" | gnome-keyring-daemon --unlock --components=secrets
+            xvfb-run -a node scripts/test-runtime.mjs
+          '
+      - name: Package
+        run: |
+          npm exec electron-builder -- --linux "--$ARCH" --publish never \
+            -c.extraMetadata.version="${TAG#v}" \
+            -c.linux.artifactName="Archway-${TAG#v}-$ARCH.AppImage"
+      - name: Verify the packaged Chromium sandbox
+        run: xvfb-run -a node scripts/test-linux-appimage.mjs "build/release/Archway-${TAG#v}-$ARCH.AppImage"
+      - id: attest
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            apps/browser/build/release/*.AppImage
+            apps/browser/build/release/latest-linux*.yml
+      - name: Attach provenance bundle
+        env:
+          BUNDLE: ${{ steps.attest.outputs.bundle-path }}
+        run: jq -c . "$BUNDLE" > "build/release/archway-${TAG#v}-$PROVENANCE.intoto.jsonl"
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # x64 publishes latest-linux.yml and arm64 latest-linux-arm64.yml; electron-updater picks the file for its own architecture.
+          assets=("build/release/Archway-${TAG#v}-$ARCH.AppImage" build/release/latest-linux*.yml "build/release/archway-${TAG#v}-$PROVENANCE.intoto.jsonl")
+          gh release view "$TAG" >/dev/null 2>&1 ||
+            gh release create "$TAG" --title "Archway ${TAG#v}" --generate-notes ||
+            true
+          gh release upload "$TAG" "${assets[@]}" --clobber
+
+  aur:
+    # Publishes archway-bin to the AUR once both AppImages are on the release.
+    # Skipped until the AUR_SSH_PRIVATE_KEY secret holds the key of the AUR account that maintains it.
+    needs: linux
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
+      HAS_KEY: ${{ secrets.AUR_SSH_PRIVATE_KEY != '' }}
+    steps:
+      - if: env.HAS_KEY != 'true'
+        run: echo "::notice::AUR_SSH_PRIVATE_KEY is not set, so archway-bin was not published to the AUR."
+      - if: env.HAS_KEY == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.TAG }}
+      - name: Trust the AUR host key
+        if: env.HAS_KEY == 'true'
+        run: |
+          mkdir -p ~/.ssh
+          ssh-keyscan -t ed25519 aur.archlinux.org > ~/.ssh/known_hosts
+          # Published on https://aur.archlinux.org/ and in the Arch Linux news of 2020-07-29.
+          ssh-keygen -lf ~/.ssh/known_hosts | grep -q 'SHA256:RFzBCUItH9LZS0cKB5UE6ceAYhBD5C8GeOBip8Z11+4' ||
+            { echo "::error::The AUR host key does not match its published fingerprint."; exit 1; }
+      - name: Publish archway-bin
+        if: env.HAS_KEY == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          AUR_KEY: ${{ secrets.AUR_SSH_PRIVATE_KEY }}
+        run: |
+          version="${TAG#v}"
+          digest() {
+            gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" \
+              --jq ".assets[] | select(.name == \"$1\") | .digest" | sed 's/^sha256://'
+          }
+          x64=$(digest "Archway-$version-x64.AppImage")
+          arm64=$(digest "Archway-$version-arm64.AppImage")
+          license=$(sha256sum LICENSE | cut -d' ' -f1)
+
+          install -m 600 /dev/null ~/.ssh/aur
+          printf '%s\n' "$AUR_KEY" > ~/.ssh/aur
+          export GIT_SSH_COMMAND="ssh -i $HOME/.ssh/aur -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes"
+          git clone ssh://aur@aur.archlinux.org/archway-bin.git "$RUNNER_TEMP/aur"
+          packaging/aur/render.sh "$version" "$x64" "$arm64" "$license" "$RUNNER_TEMP/aur"
+
+          cd "$RUNNER_TEMP/aur"
+          git add PKGBUILD .SRCINFO
+          if git diff --cached --quiet; then
+            echo "archway-bin is already at $version."
+            exit 0
+          fi
+          git -c user.name="Archway release" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -m "Update to $version"
+          git push origin HEAD:master

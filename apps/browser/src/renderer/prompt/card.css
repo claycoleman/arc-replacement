@@ -1,0 +1,72 @@
+body {
+  background: transparent;
+}
+
+.backdrop {
+  position: fixed;
+  inset: 0;
+  font-family: var(--font);
+}
+
+/* Same surface, edge and rows as the sidebar menus. */
+.panel {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  width: 300px;
+  box-sizing: border-box;
+  padding: 0 6px 6px;
+  border-radius: var(--radius-2xl);
+  color: var(--text);
+  animation: menu-in 140ms var(--ease-out);
+}
+
+.icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  color: var(--text-muted);
+}
+
+.divider {
+  height: 1px;
+  margin: 4px 10px;
+  background: var(--menu-line);
+}
+
+.item {
+  height: var(--row-sm);
+  font-size: var(--text-md);
+}
+
+.item:is(:hover, :focus-visible, .default) {
+  outline: none;
+  background: var(--menu-hover);
+}
+
+.label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.trail {
+  display: flex;
+  color: var(--text-muted);
+}
+
+@keyframes menu-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel {
+    animation: none;
+  }
+}

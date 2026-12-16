@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+message: If you use Archway, please cite it as below.
+title: Archway
+abstract: Open-source, Chromium-based browser for developers on macOS, with Windows and Linux previews. Vertical tabs, keyboard-first command bar, built-in ad blocking.
+type: software
+authors:
+  - family-names: Erol
+    given-names: Yaşar Samed
+license: MIT
+url: https://github.com/claycoleman/arc-replacement
+repository-code: https://github.com/claycoleman/arc-replacement
+keywords:
+  - browser
+  - developer-tools
+  - vertical-tabs
+  - chromium
+  - macos
+  - windows
+  - linux

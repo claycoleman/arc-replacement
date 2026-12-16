@@ -1,0 +1,8 @@
+node_modules/
+dist/
+apps/browser/build/release/
+out/
+*.log
+.DS_Store
+apps/browser/bench/results/
+apps/browser/bench/.cache/

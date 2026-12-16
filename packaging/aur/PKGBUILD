@@ -1,0 +1,70 @@
+# Maintainer: Yaşar Samed Erol
+#
+# Repackages the official Archway AppImage from GitHub Releases for Arch Linux on x86_64 and aarch64.
+# Updates come from pacman (an AUR helper), not from Archway itself: outside an AppImage, Settings › About says so.
+
+pkgname=archway-bin
+pkgver=0.5.24
+pkgrel=1
+pkgdesc='A fast, privacy-minded web browser'
+arch=('x86_64' 'aarch64')
+url='https://github.com/claycoleman/arc-replacement/'
+license=('MIT')
+depends=('gtk3' 'nss' 'alsa-lib' 'libsecret' 'xdg-utils')
+optdepends=('gnome-keyring: store saved passwords in a keyring'
+            'kwallet: store saved passwords in a keyring')
+provides=('archway')
+conflicts=('archway')
+options=('!strip' '!debug')
+_release="https://github.com/claycoleman/arc-replacement/releases/download/v${pkgver}"
+source=("LICENSE-${pkgver}::https://raw.githubusercontent.com/claycoleman/arc-replacement/v${pkgver}/LICENSE")
+source_x86_64=("Archway-${pkgver}-x64.AppImage::${_release}/Archway-${pkgver}-x64.AppImage")
+source_aarch64=("Archway-${pkgver}-arm64.AppImage::${_release}/Archway-${pkgver}-arm64.AppImage")
+noextract=("Archway-${pkgver}-x64.AppImage" "Archway-${pkgver}-arm64.AppImage")
+sha256sums=('3cf831aaa0a76dadc32811e5465567d42cac03d22b43bd3756c42f07b111f88d')
+sha256sums_x86_64=('afeccdc4036ecac1a510d39b7bc533c1ee236ecdb3e2384c10ca6584f0ad6cad')
+# The first release with an arm64 AppImage sets this sum (run updpkgsums on that version).
+sha256sums_aarch64=('SKIP')
+
+_appimage() {
+  case "${CARCH}" in
+    x86_64) echo "Archway-${pkgver}-x64.AppImage" ;;
+    aarch64) echo "Archway-${pkgver}-arm64.AppImage" ;;
+  esac
+}
+
+prepare() {
+  rm -rf squashfs-root
+  chmod +x "$(_appimage)"
+  "./$(_appimage)" --appimage-extract >/dev/null
+}
+
+package() {
+  install -d "${pkgdir}/opt/archway"
+  cp -a squashfs-root/. "${pkgdir}/opt/archway/"
+  rm -rf "${pkgdir}/opt/archway/"{AppRun,archway.desktop,archway.png,.DirIcon,usr}
+  find "${pkgdir}/opt/archway" -type d -exec chmod 755 {} +
+  # Only used where unprivileged user namespaces are off; Arch kernels allow them, so Chromium normally sandboxes without it.
+  chmod 4755 "${pkgdir}/opt/archway/chrome-sandbox"
+
+  install -d "${pkgdir}/usr/bin"
+  ln -s /opt/archway/archway "${pkgdir}/usr/bin/archway"
+
+  install -Dm644 squashfs-root/usr/share/icons/hicolor/512x512/apps/archway.png \
+    "${pkgdir}/usr/share/icons/hicolor/512x512/apps/archway.png"
+  install -Dm644 /dev/stdin "${pkgdir}/usr/share/applications/archway.desktop" <<DESKTOP
+[Desktop Entry]
+Name=Archway
+GenericName=Web Browser
+Comment=${pkgdesc}
+Exec=/usr/bin/archway %U
+Terminal=false
+Type=Application
+Icon=archway
+StartupWMClass=archway
+Categories=Network;WebBrowser;
+MimeType=text/html;x-scheme-handler/http;x-scheme-handler/https;
+DESKTOP
+
+  install -Dm644 "LICENSE-${pkgver}" "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
+}

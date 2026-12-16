@@ -1,0 +1,233 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { test } from 'node:test';
+import { indexHistory } from '../../helpers/history-index.mjs';
+import changeFeed from '../../../dist/main/library/change-feed.js';
+import downloadsPage from '../../../dist/main/pages/downloads-page.js';
+import internalPages from '../../../dist/main/pages/internal-pages.js';
+import suggestionModule from '../../../dist/main/address-bar/suggestions.js';
+import i18n from '../../../dist/shared/i18n.js';
+
+i18n.setLocale('tr');
+
+const { loadInternalPages, serveInternalPages } = internalPages;
+const { suggest } = suggestionModule;
+const page = (name) => path.resolve('src/renderer/public', name);
+
+function serve(sources, settings = path.resolve('src/renderer/settings.html')) {
+  let handle;
+  const session = {
+    protocol: {
+      handle(_scheme, callback) {
+        handle = callback;
+      },
+    },
+  };
+  const pages = loadInternalPages({
+    newTab: page('newtab.html'),
+    newTabScript: page('newtab-suggestions.js'),
+    history: page('history.html'),
+    downloads: page('downloads.html'),
+    bookmarks: page('bookmarks.html'),
+    settings,
+  });
+  serveInternalPages(session, pages, {
+    history: { list: () => [], count: () => 0 },
+    phone: () => null,
+    downloads: { list: () => [], changes: new changeFeed.ChangeFeed() },
+    bookmarks: () => ({ folders: [], bookmarks: [] }),
+    readyUpdate: () => null,
+    showRepoPrompt: () => false,
+    suggestions: () => [],
+    ...sources,
+  });
+  return handle;
+}
+
+test('the new tab serves matching local suggestions and its script', async () => {
+  const handle = serve({
+    suggestions: (query) =>
+      suggest(query, {
+        tabs: [],
+        bookmarks: [{ title: 'GitHub', url: 'https://github.com/' }],
+        history: indexHistory([{ title: 'GitLab', url: 'https://gitlab.com/', visitedAt: 1 }]),
+      }),
+  });
+
+  const response = await handle(new Request('archway://newtab/suggestions?q=git'));
+  const { suggestions, inline } = await response.json();
+  assert.deepEqual(
+    suggestions.map(({ kind, url }) => [kind, url]),
+    [
+      ['bookmark', 'https://github.com/'],
+      ['history', 'https://gitlab.com/'],
+    ],
+  );
+  assert.deepEqual(inline, { text: 'github.com', url: 'https://github.com/' });
+  assert.equal(response.headers.get('cache-control'), 'no-store');
+
+  const script = await handle(new Request('archway://newtab/suggestions.js'));
+  assert.match(script.headers.get('content-type'), /^application\/javascript/);
+  assert.match(await script.text(), /fetch\(/);
+
+  const mark = await handle(new Request('archway://newtab/mark.png'));
+  assert.equal(mark.headers.get('content-type'), 'image/png');
+  assert.ok((await mark.arrayBuffer()).byteLength > 0);
+});
+
+test('the repo prompt is only rendered when it is due', async () => {
+  const body = async (sources) => (await serve(sources)(new Request('archway://newtab/'))).text();
+  assert.doesNotMatch(await body({}), /class="repo-prompt"/);
+  assert.match(await body({ showRepoPrompt: () => true }), /archway:\/\/newtab\/repo\?action=star/);
+  assert.doesNotMatch(await body({ showRepoPrompt: () => true }), /welcome|tips|announcement|feedback/);
+});
+
+test('the update card shows the ready version and replaces the repo prompt', async () => {
+  const body = async (sources) => (await serve(sources)(new Request('archway://newtab/'))).text();
+  assert.doesNotMatch(await body({}), /newtab\/update\?action/);
+  const shown = await body({ readyUpdate: () => '1.2.3', showRepoPrompt: () => true });
+  assert.match(shown, /archway:\/\/newtab\/update\?action=install/);
+  assert.match(shown, /1\.2\.3/);
+  assert.doesNotMatch(shown, /repo\?action=star/);
+});
+
+test('the downloads page updates itself when the list changes', async () => {
+  const changes = new changeFeed.ChangeFeed();
+  let entries = [];
+  const handle = serve({ downloads: { list: () => entries, changes } });
+
+  const html = await (await handle(new Request('archway://downloads/'))).text();
+  assert.match(html, /<div id="downloads" data-version="0">/);
+  assert.match(html, /archway:\/\/downloads\/downloads\.js/);
+  const script = await handle(new Request('archway://downloads/downloads.js'));
+  assert.match(await script.text(), /downloads\/changes/);
+
+  const waiting = handle(new Request('archway://downloads/changes?since=0'));
+  entries = [
+    {
+      id: 'a',
+      url: 'https://a.com/f',
+      filename: 'f.zip',
+      savePath: '/tmp/f.zip',
+      state: 'completed',
+      receivedBytes: 1,
+      totalBytes: 1,
+      startedAt: 1,
+    },
+  ];
+  changes.notify();
+  const update = await (await waiting).json();
+  assert.equal(update.version, 1);
+  assert.equal(update.html, downloadsPage.renderDownloads(entries));
+});
+
+test('only completed downloads are draggable rows', () => {
+  const entry = {
+    id: 'a b',
+    url: 'https://a.com/f',
+    filename: 'f.zip',
+    savePath: '/tmp/f.zip',
+    receivedBytes: 1,
+    totalBytes: 1,
+    startedAt: 1,
+  };
+  const done = downloadsPage.renderDownloads([{ ...entry, state: 'completed' }]);
+  assert.match(done, /<li class="completed" draggable="true" data-drag="archway:\/\/downloads\/drag\?id=a%20b">/);
+  const active = downloadsPage.renderDownloads([{ ...entry, state: 'progressing' }]);
+  assert.doesNotMatch(active, /draggable/);
+});
+
+test('unchanged download polls omit HTML and do not read the list', async () => {
+  let reads = 0;
+  const handle = serve({
+    downloads: {
+      list: () => {
+        reads++;
+        return [];
+      },
+      changes: { version: 3, next: async () => 3 },
+    },
+  });
+  const response = await handle(new Request('archway://downloads/changes?since=3'));
+  assert.deepEqual(await response.json(), { version: 3 });
+  assert.equal(response.headers.get('cache-control'), 'no-store');
+  assert.equal(reads, 0);
+});
+
+test('cancelled download polls stop waiting and return no redundant HTML', async () => {
+  const controller = new AbortController();
+  const handle = serve({});
+  const waiting = handle(new Request('archway://downloads/changes?since=0', { signal: controller.signal }));
+  controller.abort();
+  assert.deepEqual(await (await waiting).json(), { version: 0 });
+});
+
+test('page titles with replacement patterns are inserted literally', async () => {
+  const title = "Fiyat $& indirim $` $' $$";
+  const handle = serve({
+    history: { list: () => [{ id: 'v', url: 'https://example.com/', title, visitedAt: Date.now() }], count: () => 1 },
+    bookmarks: () => ({
+      folders: [],
+      bookmarks: [{ id: 'b', url: 'https://example.com/', title, folderId: null, createdAt: 1 }],
+    }),
+  });
+  for (const url of ['archway://history/', 'archway://bookmarks/']) {
+    const html = await (await handle(new Request(url))).text();
+    assert.ok(html.includes('Fiyat $&#38; indirim $` $&#39; $$'), url);
+    assert.doesNotMatch(html, /__ARCHWAY_\w+_SLOT__/, url);
+    assert.equal(html.match(/<!doctype html>/gi)?.length, 1, url);
+  }
+});
+
+test('the bookmarks page loads its folder picker script from its own origin', async () => {
+  const handle = serve({});
+  const page = await handle(new Request('archway://bookmarks/'));
+  assert.match(page.headers.get('content-security-policy'), /script-src 'self'/);
+  assert.match(await page.text(), /<script src="archway:\/\/bookmarks\/bookmarks\.js" defer><\/script>/);
+  const script = await handle(new Request('archway://bookmarks/bookmarks.js'));
+  assert.match(script.headers.get('content-type'), /^application\/javascript/);
+  assert.match(await script.text(), /folder-options/);
+  assert.equal((await handle(new Request('archway://bookmarks/missing'))).status, 404);
+  const history = await handle(new Request('archway://history/'));
+  assert.doesNotMatch(history.headers.get('content-security-policy'), /script-src/);
+});
+
+test('the settings page and only its own assets are served under archway://settings', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'archway-settings-'));
+  fs.mkdirSync(path.join(dir, 'assets'));
+  fs.writeFileSync(path.join(dir, 'settings.html'), '<title>Ayarlar</title>');
+  fs.writeFileSync(path.join(dir, 'assets', 'settings.js'), 'export {};');
+  fs.writeFileSync(path.join(dir, 'secret.txt'), 'secret');
+  const handle = serve({}, path.join(dir, 'settings.html'));
+
+  for (const url of ['archway://settings/', 'archway://settings/privacy']) {
+    const response = await handle(new Request(url));
+    assert.equal(await response.text(), '<title>Ayarlar</title>');
+    assert.match(response.headers.get('content-security-policy'), /frame-ancestors 'none'/);
+  }
+  const script = await handle(new Request('archway://settings/assets/settings.js'));
+  assert.match(script.headers.get('content-type'), /^text\/javascript/);
+  for (const url of ['archway://settings/assets/..%2Fsecret.txt', 'archway://settings/assets/missing.js']) {
+    assert.equal((await handle(new Request(url))).status, 404);
+  }
+});
+
+test('the tab archive reuses the history page under its own title', async () => {
+  const handle = serve({
+    archived: () => [
+      { id: 'a', url: 'https://example.com/', title: 'Örnek', faviconUrl: null, history: null, closedAt: 1 },
+    ],
+  });
+
+  const archive = await (await handle(new Request('archway://archive/'))).text();
+  const history = await (await handle(new Request('archway://history/'))).text();
+  const title = (html) => html.match(/<title>(.*)<\/title>/)[1];
+  assert.equal(title(archive), i18n.t('archivePage.title'));
+  assert.equal(title(history), i18n.t('historyPage.title'));
+  assert.match(archive, new RegExp(`<h1>${i18n.t('archivePage.title')}</h1>`));
+  assert.match(archive, /<time class="wide">/);
+  assert.match(archive, /archway:\/\/archive\/restore\?id=a/);
+  assert.doesNotMatch(archive, /__ARCHWAY_|\{\{/);
+});

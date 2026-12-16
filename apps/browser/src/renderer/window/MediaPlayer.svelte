@@ -1,0 +1,292 @@
+<script lang="ts">
+  import type { MediaInfo, MediaSkip } from '../../shared/sidebar-widgets';
+  import { t } from '../../shared/i18n';
+  import IconButton from '../ui/IconButton.svelte';
+  import { cubicOut } from 'svelte/easing';
+  import { prefersReducedMotion } from 'svelte/motion';
+  import { fly } from 'svelte/transition';
+
+  let { media }: { media: MediaInfo } = $props();
+
+  const send = window.archway.send;
+
+  const DRAG_THRESHOLD = 4;
+
+  let pressed = $state<{ playing: boolean; since: number } | null>(null);
+  const playing = $derived(pressed && pressed.since >= media.updatedAt ? pressed.playing : media.playing);
+  $effect(() => {
+    if (!pressed) return;
+    const timer = window.setTimeout(() => (pressed = null), 2000);
+    return () => window.clearTimeout(timer);
+  });
+
+  function toggle(): void {
+    pressed = { playing: !playing, since: Date.now() };
+    send({ type: 'toggle-media', id: media.tabId });
+  }
+
+  let now = $state(Date.now());
+  $effect(() => {
+    if (!playing || media.duration === null) return;
+    now = Date.now();
+    const interval = window.setInterval(() => (now = Date.now()), 1000);
+    return () => window.clearInterval(interval);
+  });
+  const position = $derived.by(() => {
+    if (media.position === null || media.duration === null) return null;
+    const elapsed = playing ? Math.max(0, now - media.updatedAt) / 1000 : 0;
+    return Math.min(media.duration, media.position + elapsed);
+  });
+
+  let pill: HTMLElement | undefined = $state();
+  let scrub = $state<{ startX: number; fraction: number; moved: boolean } | null>(null);
+  let target = $state<{ seconds: number; since: number } | null>(null);
+  $effect(() => {
+    if (!target) return;
+    const timer = window.setTimeout(() => (target = null), 2000);
+    return () => window.clearTimeout(timer);
+  });
+  const shown = $derived(target && target.since >= media.updatedAt ? target.seconds : position);
+  const scrubbed = $derived(scrub?.moved && media.duration !== null ? scrub.fraction * media.duration : null);
+  const progress = $derived.by(() => {
+    if (!media.duration) return 0;
+    return (scrubbed ?? shown ?? 0) / media.duration;
+  });
+
+  function clock(seconds: number): string {
+    const total = Math.max(0, Math.floor(seconds));
+    const hours = Math.floor(total / 3600);
+    const minutes = Math.floor((total % 3600) / 60);
+    const rest = String(total % 60).padStart(2, '0');
+    return hours > 0 ? `${hours}:${String(minutes).padStart(2, '0')}:${rest}` : `${minutes}:${rest}`;
+  }
+
+  function showTab(): void {
+    send({ type: 'activate-tab', id: media.tabId });
+  }
+
+  function skip(direction: MediaSkip): void {
+    send({ type: 'skip-media', id: media.tabId, direction });
+  }
+
+  function seek(seconds: number): void {
+    if (seconds === 0 || position === null || media.duration === null) return;
+    target = { seconds: Math.min(media.duration, Math.max(0, position + seconds)), since: Date.now() };
+    send({ type: 'seek-media', id: media.tabId, seconds });
+  }
+
+  function fractionAt(event: PointerEvent): number {
+    const rect = pill?.getBoundingClientRect();
+    return rect && rect.width > 0 ? Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width)) : 0;
+  }
+
+  function pointerDown(event: PointerEvent): void {
+    if (event.button !== 0) return;
+    (event.currentTarget as HTMLElement).setPointerCapture?.(event.pointerId);
+    scrub = { startX: event.clientX, fraction: fractionAt(event), moved: false };
+  }
+
+  function pointerMove(event: PointerEvent): void {
+    if (!scrub) return;
+    const moved = scrub.moved || Math.abs(event.clientX - scrub.startX) >= DRAG_THRESHOLD;
+    scrub = { ...scrub, fraction: fractionAt(event), moved };
+  }
+
+  function pointerUp(event: PointerEvent): void {
+    if (!scrub) return;
+    const { moved } = scrub;
+    scrub = null;
+    if (!moved) showTab();
+    else if (position !== null && media.duration !== null)
+      seek(Math.round(fractionAt(event) * media.duration - position));
+  }
+
+  function seekByKey(event: KeyboardEvent): void {
+    if (event.key === 'ArrowLeft') seek(-5);
+    else if (event.key === 'ArrowRight') seek(5);
+    else if (event.key === 'Home' && position !== null) seek(-Math.round(position));
+    else if (event.key === 'End' && position !== null && media.duration !== null)
+      seek(Math.floor(media.duration - position));
+    else if (event.key === ' ' || event.key === 'k') toggle();
+    else if (event.key === 'Enter') showTab();
+    else return;
+    event.preventDefault();
+  }
+
+  function appear(node: Element) {
+    return fly(node, { y: 6, duration: prefersReducedMotion.current ? 0 : 200, easing: cubicOut });
+  }
+</script>
+
+<section class="player" aria-label={t('widgets.media')} in:appear>
+  <div
+    class="pill"
+    class:scrubbing={scrubbed !== null}
+    class:skippable={media.canPrevious || media.canNext}
+    bind:this={pill}
+  >
+    <IconButton
+      size="sm"
+      variant="tonal"
+      class="play"
+      icon={playing ? 'pause' : 'play'}
+      label={playing ? t('widgets.pause') : t('widgets.play')}
+      onclick={toggle}
+    />
+    {#if position !== null && media.duration !== null}
+      <span class="fill" style:width="{progress * 100}%"></span>
+      <div
+        class="track"
+        role="slider"
+        tabindex="0"
+        title={t('widgets.showTab', { title: media.title })}
+        aria-label={media.title}
+        aria-valuemin={0}
+        aria-valuemax={Math.round(media.duration)}
+        aria-valuenow={Math.round(shown ?? position)}
+        aria-valuetext={t('widgets.elapsed', { elapsed: clock(shown ?? position), duration: clock(media.duration) })}
+        onpointerdown={pointerDown}
+        onpointermove={pointerMove}
+        onpointerup={pointerUp}
+        onpointercancel={() => (scrub = null)}
+        onkeydown={seekByKey}
+      >
+        <span class="title">{media.title}</span>
+        <span class="time">
+          {scrubbed !== null ? `${clock(scrubbed)} / ${clock(media.duration)}` : clock(shown ?? position)}
+        </span>
+      </div>
+    {:else}
+      <button class="track" aria-label={t('widgets.showTab', { title: media.title })} onclick={showTab}>
+        <span class="title">{media.title}</span>
+      </button>
+    {/if}
+    {#if media.canPrevious || media.canNext}
+      <span class="actions">
+        {#if media.canPrevious}
+          <IconButton
+            size="sm"
+            tone="muted"
+            icon="skip-back"
+            label={t('widgets.previous')}
+            onclick={() => skip('previous')}
+          />
+        {/if}
+        {#if media.canNext}
+          <IconButton
+            size="sm"
+            tone="muted"
+            icon="skip-forward"
+            label={t('widgets.next')}
+            onclick={() => skip('next')}
+          />
+        {/if}
+      </span>
+    {/if}
+  </div>
+</section>
+
+<style>
+  .player {
+    flex: none;
+    margin-top: auto;
+    color: var(--text);
+  }
+
+  .pill {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    min-width: 0;
+    height: 40px;
+    padding-left: 6px;
+    overflow: hidden;
+    border-radius: var(--radius-lg);
+    background: var(--card-tile);
+    transition: background var(--transition);
+  }
+
+  .pill:hover {
+    background: var(--surface-hover);
+  }
+
+  .pill :global(.play) {
+    flex: none;
+    border-radius: var(--radius-round);
+  }
+
+  .fill {
+    position: absolute;
+    inset: auto auto 0 0;
+    height: 2px;
+    border-radius: 0 2px 2px 0;
+    background: var(--accent);
+    pointer-events: none;
+    transition: width 1s linear;
+  }
+
+  .pill.scrubbing .fill {
+    transition: none;
+  }
+
+  .track {
+    position: relative;
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    height: 100%;
+    padding: 0 10px 0 6px;
+    border: 0;
+    border-radius: var(--radius-md);
+    color: inherit;
+    font: inherit;
+    font-size: var(--font-size);
+    text-align: start;
+    background: transparent;
+    cursor: pointer;
+    touch-action: none;
+  }
+
+  .track:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+  }
+
+  .title {
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .time {
+    flex: none;
+    color: var(--text-muted);
+    font-size: var(--font-size-small);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .actions {
+    position: relative;
+    display: flex;
+    padding-right: 4px;
+  }
+
+  .pill:not(:hover, :focus-within) .actions,
+  .pill.scrubbing .actions {
+    display: none;
+  }
+
+  .pill.skippable:is(:hover, :focus-within):not(.scrubbing) .time {
+    display: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .fill {
+      transition: none;
+    }
+  }
+</style>

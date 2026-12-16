@@ -1,0 +1,75 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { readingUrl } from '../../shared/reading-list.js';
+import type { Favorite } from '../../shared/types.js';
+import { writeFileAtomic } from '../storage/json-file.js';
+
+const MAX_FAVORITES = 12;
+const MAX_FILE_BYTES = 1024 * 1024;
+
+function favorite(value: unknown): Favorite | null {
+  const entry = value as Partial<Favorite> | null;
+  const url = readingUrl(entry?.url);
+  if (!url) return null;
+  return {
+    url,
+    title: (typeof entry?.title === 'string' && entry.title.slice(0, 200)) || url,
+    faviconUrl: readingUrl(entry?.faviconUrl),
+  };
+}
+
+export class FavoriteStore {
+  readonly file: string;
+  private entries: Favorite[] = [];
+
+  constructor(directory: string) {
+    this.file = path.join(directory, 'favorites.json');
+    try {
+      if (fs.statSync(this.file).size > MAX_FILE_BYTES) return;
+      const values: unknown = JSON.parse(fs.readFileSync(this.file, 'utf8'));
+      if (!Array.isArray(values)) return;
+      for (const value of values) {
+        const entry = favorite(value);
+        if (entry && !this.has(entry.url) && this.entries.length < MAX_FAVORITES) this.entries.push(entry);
+      }
+    } catch {}
+  }
+
+  list(): Favorite[] {
+    return this.entries;
+  }
+
+  has(url: string): boolean {
+    return this.entries.some((entry) => entry.url === url);
+  }
+
+  importMany(pages: readonly Favorite[]): number {
+    const entries = [...this.entries];
+    for (const page of pages) {
+      const entry = favorite(page);
+      if (entry && !entries.some((candidate) => candidate.url === entry.url) && entries.length < MAX_FAVORITES)
+        entries.push(entry);
+    }
+    if (entries.length === this.entries.length) return 0;
+    const added = entries.length - this.entries.length;
+    if (!this.replace(entries)) return 0;
+    return added;
+  }
+
+  toggle(page: Favorite): boolean {
+    const entry = favorite(page);
+    if (!entry) return false;
+    if (this.has(entry.url)) return this.remove(entry.url);
+    return this.entries.length < MAX_FAVORITES && this.replace([...this.entries, entry]);
+  }
+
+  remove(url: string): boolean {
+    return this.has(url) && this.replace(this.entries.filter((entry) => entry.url !== url));
+  }
+
+  private replace(entries: Favorite[]): boolean {
+    if (!writeFileAtomic(this.file, JSON.stringify(entries))) return false;
+    this.entries = entries;
+    return true;
+  }
+}
