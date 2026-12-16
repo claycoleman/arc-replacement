@@ -424,6 +424,7 @@ export const tr: Record<MessageKey, string> = {
   'newTabButton.title': 'Yeni sekme (⌘T)',
 
   'commandBar.placeholder': 'Ara veya adres yaz',
+  'commandBar.space': 'Alan',
   'commandBar.pasteAndGo': 'Yapıştır ve Git',
   'commandBar.switchToTab': 'Sekmeye geç',
   'commandBar.copyAnswer': 'Kopyala',

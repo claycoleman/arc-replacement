@@ -293,6 +293,9 @@ const HANDLERS: ActionHandlers = {
   'toggle-panel': (w) => {
     w.app.updateSettings({ panelCollapsed: !w.app.settings.get().panelCollapsed });
   },
+  'toggle-pinned-section': (w) => {
+    w.app.updateSettings({ pinnedCollapsed: !w.app.settings.get().pinnedCollapsed });
+  },
   'toggle-agent-panel': (w) => {
     w.owner.toggleAgentPanel();
   },

@@ -64,6 +64,7 @@
     pageFullScreen: false,
     windowFullScreen: false,
     panelCollapsed: false,
+    pinnedCollapsed: false,
     favorites: [],
     spaces: [],
     activeSpaceId: '',
@@ -391,6 +392,7 @@
         topInset={CHROME_HEIGHT}
         navigation={toolbarHidden ? sidebarNavigation : undefined}
         fullWidth={PANEL_WIDTH}
+        pinnedCollapsed={browser.pinnedCollapsed ?? false}
         {agents}
         updateReady={browser.updateReady ?? false}
         {downloads}

@@ -89,6 +89,7 @@ export type UiAction =
   | { type: 'rename-bookmark-folder'; id: string; title: string }
   | { type: 'open-bookmarks-page' }
   | { type: 'toggle-panel' }
+  | { type: 'toggle-pinned-section' }
   | { type: 'toggle-agent-panel' }
   | { type: 'set-agent-floating'; floating: boolean }
   | { type: 'move-floating-chat'; dx: number; dy: number }

@@ -47,6 +47,7 @@
     topInset,
     navigation,
     fullWidth,
+    pinnedCollapsed = false,
     profile,
     favorites,
     liveFolders,
@@ -74,6 +75,7 @@
     topInset: number;
     navigation?: Snippet;
     fullWidth: number;
+    pinnedCollapsed?: boolean;
     profile: ProfileKind;
     favorites: Favorite[];
     liveFolders: LiveFolderView[];
@@ -580,6 +582,19 @@
       {/if}
 
       {#if pinned.length > 0}
+        <button
+          type="button"
+          class="pinned-toggle"
+          aria-expanded={!pinnedCollapsed}
+          onclick={() => send({ type: 'toggle-pinned-section' })}
+        >
+          <Icon name="pin" size={13} />
+          <span>{t('tabPanel.pinned')}</span>
+          <small>{pinned.length}</small>
+          <Icon name={pinnedCollapsed ? 'down' : 'up'} size={12} />
+        </button>
+      {/if}
+      {#if pinned.length > 0 && !pinnedCollapsed}
         <ul class="favorites" aria-label={t('tabPanel.pinned')}>
           {#each pinnedRows as row, index (row.id)}
             {@const tab = rowTab(row)}
@@ -828,6 +843,40 @@
     transition:
       gap var(--duration-base) var(--ease-out),
       padding var(--duration-base) var(--ease-out);
+  }
+
+  .pinned-toggle {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    width: 100%;
+    height: 24px;
+    margin: 0 0 3px;
+    padding: 0 5px;
+    border: 0;
+    border-radius: var(--radius-md);
+    background: transparent;
+    color: var(--text-muted);
+    font: inherit;
+    font-size: 11px;
+    text-align: left;
+  }
+
+  .pinned-toggle:hover {
+    background: var(--surface-hover);
+    color: var(--text);
+  }
+
+  .pinned-toggle span {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .pinned-toggle small {
+    color: var(--text-faint);
   }
 
   .favorites:not(.rows) {

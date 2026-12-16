@@ -22,6 +22,7 @@ interface MenuActions {
   pasteAndGo(): void;
   togglePin(): void;
   showArchive(): void;
+  showHistory(): void;
   cleanTabs(): void;
   splitNewTab(): void;
   closeSplit(): void;
@@ -34,6 +35,8 @@ interface MenuActions {
   find(): void;
   findNext(forward: boolean): void;
   home(): void;
+  goBack(): void;
+  goForward(): void;
   reload(): void;
   hardReload(): void;
   toggleReader(): void;
@@ -199,6 +202,13 @@ export function buildMenu(actions: MenuActions, shortcuts: ShortcutOverrides): M
         },
         { label: t('window.pinTab'), accelerator: key('pinTab'), click: actions.togglePin },
         { label: t('archivePage.title'), click: actions.showArchive },
+        {
+          label: t('historyPage.title'),
+          accelerator: isMac ? 'Cmd+Y' : 'Ctrl+H',
+          visible: false,
+          acceleratorWorksWhenHidden: true,
+          click: actions.showHistory,
+        },
         { label: t('menu.cleanTabs'), accelerator: key('cleanTabs'), click: actions.cleanTabs },
         {
           label: t('toolbar.splitWithTab'),
@@ -254,6 +264,35 @@ export function buildMenu(actions: MenuActions, shortcuts: ShortcutOverrides): M
           acceleratorWorksWhenHidden: true,
           click: () => actions.switchSpaceRelative(offset),
         })),
+      ],
+    },
+    {
+      label: t('historyPage.title'),
+      submenu: [
+        {
+          label: t('contextMenu.back'),
+          accelerator: isMac ? 'Cmd+[' : 'Alt+Left',
+          click: actions.goBack,
+        },
+        {
+          label: t('contextMenu.back'),
+          accelerator: isMac ? 'Cmd+Left' : 'Ctrl+[',
+          visible: false,
+          acceleratorWorksWhenHidden: true,
+          click: actions.goBack,
+        },
+        {
+          label: t('contextMenu.forward'),
+          accelerator: isMac ? 'Cmd+]' : 'Alt+Right',
+          click: actions.goForward,
+        },
+        {
+          label: t('contextMenu.forward'),
+          accelerator: isMac ? 'Cmd+Right' : 'Ctrl+]',
+          visible: false,
+          acceleratorWorksWhenHidden: true,
+          click: actions.goForward,
+        },
       ],
     },
     {

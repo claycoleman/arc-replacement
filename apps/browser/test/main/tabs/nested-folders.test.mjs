@@ -35,6 +35,16 @@ function nested() {
 
 const view = (m) => m.groupView().map(({ name, parent, count }) => [name, parent, count]);
 
+test('new folders pin their selected tabs like Arc', () => {
+  const m = manager();
+  m.selectTab('b', 'toggle');
+  assert.equal(m.pinIntoNewFolder('a', 'Folder'), true);
+  assert.equal(m.tabs.find((tab) => tab.id === 'a').pinnedUrl, 'https://a.example/');
+  assert.equal(m.tabs.find((tab) => tab.id === 'b').pinnedUrl, 'https://b.example/');
+  assert.equal(m.tabs.find((tab) => tab.id === 'a').group, 'Folder');
+  assert.equal(m.tabs.find((tab) => tab.id === 'b').group, 'Folder');
+});
+
 test('a folder moves into another folder and the sidebar order follows the nesting', () => {
   const m = nested();
   assert.deepEqual(view(m), [

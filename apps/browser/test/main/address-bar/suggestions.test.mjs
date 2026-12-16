@@ -44,6 +44,13 @@ test('nothing is suggested for empty input', () => {
   assert.deepEqual(suggest('  ', sources), []);
 });
 
+test('spaces are suggested as switch targets', () => {
+  const list = suggest('work', { ...sources, spaces: [{ id: 'space-1', name: 'Work' }] });
+  assert.deepEqual([list[0].kind, list[0].title, list[0].spaceId], ['space', 'Work', 'space-1']);
+  const move = suggest('move to work', { ...sources, spaces: [{ id: 'space-1', name: 'Work' }] });
+  assert.deepEqual([move[0].kind, move[0].title, move[0].moveToSpaceId], ['space', 'Move to Work', 'space-1']);
+});
+
 test('open tabs come first and each address appears once', () => {
   const list = suggest('git', sources);
   assert.deepEqual(

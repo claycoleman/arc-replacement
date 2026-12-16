@@ -71,10 +71,12 @@ interface SidebarMenuLink {
   faviconUrl: string | null;
 }
 export interface AddressSuggestion {
-  kind: 'tab' | 'bookmark' | 'history' | 'command' | 'answer' | 'extension';
+  kind: 'tab' | 'bookmark' | 'history' | 'command' | 'answer' | 'extension' | 'space';
   title: string;
   url: string;
   tabId?: TabId;
+  spaceId?: string;
+  moveToSpaceId?: string;
   commandId?: DevCommandId;
   hint?: string;
   faviconUrl?: string;
@@ -93,6 +95,7 @@ export type CommandBarAction =
   | { type: 'input'; input: string }
   | { type: 'sidebar-command'; command: SidebarMenuCommand }
   | { type: 'switch-space'; id: string }
+  | { type: 'move-tab-space'; id: string }
   | { type: 'open-space-menu'; id: string }
   | { type: 'open-chat'; id: string }
   | { type: 'open-link'; url: string }

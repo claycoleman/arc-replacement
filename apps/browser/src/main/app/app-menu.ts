@@ -74,6 +74,7 @@ export function installAppMenu(host: AppMenuHost): void {
           if (tabs?.activeTabId) tabs.togglePin(tabs.activeTabId);
         },
         showArchive: inWindow((window) => window.tabs.openArchive()),
+        showHistory: inWindow((window) => window.tabs.openHistory()),
         cleanTabs: () => void current()?.tabs.cleanTabs(),
         splitNewTab: inWindow((window) => window.tabs.splitWithNewTab()),
         closeSplit: () => {
@@ -90,6 +91,8 @@ export function installAppMenu(host: AppMenuHost): void {
         find: () => current()?.openFind(),
         findNext: (forward) => current()?.openFind(forward),
         home: inWindow((window) => window.goHome()),
+        goBack: inWindow((window) => window.goInHistory('back')),
+        goForward: inWindow((window) => window.goInHistory('forward')),
         reload: () => {
           const window = current();
           if (!window?.reloadPeek()) window?.tabs.reload();

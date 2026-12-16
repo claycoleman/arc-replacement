@@ -14,15 +14,19 @@ const DEV_COMMAND_PREFIX = '>';
 const ACTION_COMMAND_PREFIX = '/';
 const ACTION_COMMAND_IDS = new Set([
   'pin-tab',
+  'toggle-pinned-section',
   'reset-tab',
   'favorite-tab',
   'duplicate-tab',
   'split-view',
   'close-split-view',
   'view-archive',
+  'clear-archive',
   'clean-tabs',
   'reopen-closed-tab',
   'new-space',
+  'manage-spaces',
+  'open-link-preferences',
   'new-folder',
   'open-settings',
   'toggle-sidebar',
@@ -46,12 +50,18 @@ function autoReloadLabel(seconds: AutoReloadSeconds): string {
 export function devCommands(): readonly DevCommand[] {
   return [
     { id: 'pin-tab', title: 'Pin or unpin this tab', shortcut: '⌘D', keywords: 'pin pinned current tab' },
+    {
+      id: 'toggle-pinned-section',
+      title: 'Collapse or expand pinned tabs',
+      keywords: 'collapse expand pinned section tabs',
+    },
     { id: 'reset-tab', title: 'Reset this pinned tab', keywords: 'reset pinned tab original home url slash' },
     { id: 'favorite-tab', title: 'Move this tab to Favorites', keywords: 'favorite favourites top tab move' },
     { id: 'duplicate-tab', title: 'Duplicate this tab', keywords: 'duplicate copy tab' },
     { id: 'split-view', title: 'Add Split View', shortcut: '⌃⇧=', keywords: 'split view right pane new tab' },
     { id: 'close-split-view', title: 'Close Split View', shortcut: '⌃⇧-', keywords: 'close split view separate pane' },
     { id: 'view-archive', title: 'View Archive', keywords: 'archive archived closed tabs library' },
+    { id: 'clear-archive', title: 'Clear Archive', keywords: 'clear delete archive archived closed tabs' },
     {
       id: 'clean-tabs',
       title: 'Clear today’s tabs',
@@ -65,6 +75,12 @@ export function devCommands(): readonly DevCommand[] {
       keywords: 'reopen restore closed tab archive',
     },
     { id: 'new-space', title: 'New Space', keywords: 'new create space profile' },
+    { id: 'manage-spaces', title: 'Manage Spaces', keywords: 'manage edit reorder spaces workspaces library' },
+    {
+      id: 'open-link-preferences',
+      title: 'Open Link Preferences',
+      keywords: 'open link preferences air traffic control routing settings',
+    },
     { id: 'new-folder', title: 'New Folder', keywords: 'new create folder group pinned tabs' },
     { id: 'open-settings', title: 'Open Settings', shortcut: '⌘,', keywords: 'settings preferences' },
     {

@@ -102,6 +102,22 @@ test('a space remembers its active tab and ignores unknown space ids', () => {
   assert.equal(m.activeSpaceId, 'home');
 });
 
+test('moving the active tab to another space removes it here and keeps a tab active', () => {
+  const { manager: m } = fixture();
+  populate(m, [
+    { id: 'a', url: 'https://a.example/' },
+    { id: 'b', url: 'https://b.example/' },
+  ]);
+  assert.equal(m.moveToSpace('a', 'work'), true);
+  assert.equal(m.tabs.find((tab) => tab.id === 'a').space, 'work');
+  assert.equal(m.activeTabId, 'b');
+  assert.deepEqual(ids(m.state().tabs), ['b']);
+  m.switchSpace('work');
+  assert.deepEqual(ids(m.state().tabs), ['a']);
+  assert.equal(m.moveToSpace('missing', 'work'), false);
+  assert.equal(m.moveToSpace('a', 'missing'), false);
+});
+
 test('activating or searching for a tab in another space switches to that space', () => {
   const { manager: m } = fixture();
   populate(m, [

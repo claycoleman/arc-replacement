@@ -50,6 +50,7 @@ export interface HistoryIndex {
 
 interface SuggestionSources {
   tabs: readonly { id: string; title: string; url: string }[];
+  spaces?: readonly { id: string; name: string }[];
   bookmarks: readonly { title: string; url: string }[];
   history: HistoryIndex;
 }
@@ -61,6 +62,7 @@ const KIND_ORDER: Record<AddressSuggestion['kind'], number> = {
   answer: 0,
   command: 0,
   extension: 0,
+  space: 1,
   tab: 1,
   bookmark: 2,
   history: 3,
@@ -166,11 +168,39 @@ export function suggest(input: string, sources: SuggestionSources, limit = MAX_S
       });
     }
   }
+  const moveMatch = /^move(?:\s+tab)?\s+to\s+(.+)$/.exec(term);
+  for (const space of sources.spaces ?? []) {
+    const score = matchScore(term, space.name, space.name);
+    if (score > 0)
+      rank({
+        kind: 'space',
+        title: space.name,
+        url: `space:${space.id}`,
+        spaceId: space.id,
+        score,
+        visits: 0,
+        lastVisit: 0,
+      });
+    const moveScore = moveMatch ? matchScore(moveMatch[1], space.name, space.name) : 0;
+    if (moveScore > 0)
+      rank({
+        kind: 'space',
+        title: `Move to ${space.name}`,
+        url: `move-space:${space.id}`,
+        moveToSpaceId: space.id,
+        score: moveScore + 1,
+        visits: 0,
+        lastVisit: 0,
+      });
+  }
+
   for (const candidate of byUrl.values()) rank(candidate);
 
   const { favicons } = sources.history;
-  return ranked.map(({ kind, title, url, tabId }) => {
+  return ranked.map(({ kind, title, url, tabId, spaceId, moveToSpaceId }) => {
     const suggestion: AddressSuggestion = tabId ? { kind, title, url, tabId } : { kind, title, url };
+    if (spaceId) suggestion.spaceId = spaceId;
+    if (moveToSpaceId) suggestion.moveToSpaceId = moveToSpaceId;
     const faviconUrl = favicons.get(displayHost(url));
     if (faviconUrl) suggestion.faviconUrl = faviconUrl;
     return suggestion;

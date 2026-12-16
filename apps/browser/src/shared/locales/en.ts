@@ -417,6 +417,7 @@ export const en = {
   'newTabButton.title': 'New tab (⌘T)',
 
   'commandBar.placeholder': 'Search or enter address',
+  'commandBar.space': 'Space',
   'commandBar.pasteAndGo': 'Paste and Go',
   'commandBar.switchToTab': 'Switch to tab',
   'commandBar.copyAnswer': 'Copy',

@@ -8,6 +8,7 @@ import { pathToFileURL } from 'node:url';
 import {
   app,
   dialog,
+  globalShortcut,
   ipcMain,
   Menu,
   nativeImage,
@@ -1343,6 +1344,8 @@ function startBrowser(): void {
 
   const openWindow = (options: WindowOptions): ArchwayWindow => {
     const window = new ArchwayWindow(context, options);
+    if (options.from && !options.from.window.isDestroyed() && options.from.window.isFullScreen())
+      window.window.setFullScreen(true);
     windows.push(window);
     current = window;
     if (!window.isPrivate && !window.webApp) sharedTabs.join(window.tabs);
@@ -1659,6 +1662,9 @@ function startBrowser(): void {
           return (details) => window.tabs.answerWindowOpen(id, details);
         },
       });
+    globalShortcut.register('CommandOrControl+Alt+N', () => {
+      if (settings.get().miniWindow) openMini(NEW_TAB_URL);
+    });
     const routeExternal = (url: string | undefined, external: readonly string[]) =>
       url !== undefined && external.includes(url)
         ? (spaceForUrl(settings.get().spaceRules, url, [

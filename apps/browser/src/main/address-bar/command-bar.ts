@@ -29,6 +29,8 @@ export interface CommandBarHost {
   onDismiss: () => void;
   onInput: (input: string) => void;
   onSwitchTab: (id: TabId) => void;
+  onSwitchSpace: (id: string) => void;
+  onMoveTabSpace: (id: string) => void;
   onRunCommand: (id: DevCommandId) => void;
   onSidebarMenu: (action: SidebarMenuAction) => void;
   onDragDownload: (id: string, contents: WebContents) => void;
@@ -204,6 +206,10 @@ export class CommandBar {
       else host.onDismiss();
     } else if (action.type === 'switch-tab' && typeof action.id === 'string') {
       host.onSwitchTab(action.id);
+    } else if (action.type === 'switch-space' && typeof action.id === 'string') {
+      host.onSwitchSpace(action.id);
+    } else if (action.type === 'move-tab-space' && typeof action.id === 'string') {
+      host.onMoveTabSpace(action.id);
     } else if (action.type === 'run-command' && isDevCommandId(action.id)) {
       host.onRunCommand(action.id);
     } else if (action.type === 'submit' && typeof action.input === 'string' && action.input.trim() !== '') {

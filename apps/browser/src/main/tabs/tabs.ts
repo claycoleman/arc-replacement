@@ -846,6 +846,15 @@ export class TabManager {
     }));
   }
 
+  pinIntoNewFolder(id: TabId, base: string): boolean {
+    const ids = this.selected.has(id) ? this.selectedTabIds : [id];
+    for (const tabId of ids) {
+      const tab = this.find(tabId);
+      if (tab && !tab.pinnedUrl && !tab.isPrivate && /^https?:/.test(tab.url)) this.togglePin(tabId);
+    }
+    return this.setTabGroup(id, this.newGroupName(base));
+  }
+
   setTabGroup(id: TabId, value: unknown): boolean {
     const ids = this.selected.has(id) ? this.selected : new Set([id]);
     const name = value === null ? null : tabGroupName(value);
@@ -1530,6 +1539,23 @@ export class TabManager {
     if (!tab || tab.blockedPopups.length === 0) return;
     tab.blockedPopups = [];
     this.changed();
+  }
+
+  moveToSpace(id: TabId, spaceId: string): boolean {
+    const tab = this.find(id);
+    if (!tab || tab.space === spaceId || !this.spaceIds().includes(spaceId)) return false;
+    const wasActive = this.activeId === id;
+    this.leaveSplit(id);
+    tab.space = spaceId;
+    if (!wasActive) {
+      this.changed(true);
+      return true;
+    }
+    this.activeId = null;
+    const next = this.listOrder()[0];
+    if (next) this.activate(next.id);
+    else this.open();
+    return true;
   }
 
   resetPinned(id: TabId): boolean {

@@ -120,14 +120,7 @@ import { clearSiteData, sharedDomain, siteCookies } from '../privacy/site-data.j
 import { chatgptPrompt, sendChatgptPrompt } from '../address-bar/chatgpt-prompt.js';
 import { EMPTY_HISTORY_INDEX, suggest } from '../address-bar/suggestions.js';
 import { answerFor, conversionOf, type ExchangeRates } from '../address-bar/answers.js';
-import {
-  MAX_SPLIT_PANES,
-  TabManager,
-  focusNewTabSearch,
-  type CloseApproval,
-  type DetachedTab,
-  type PageReader,
-} from '../tabs/tabs.js';
+import { MAX_SPLIT_PANES, TabManager, type CloseApproval, type DetachedTab, type PageReader } from '../tabs/tabs.js';
 import { WindowClose } from './close-windows.js';
 import { resolveInput, withoutHash } from '../address-bar/url.js';
 import type { RequestRuleStore } from '../devtools/request-rules.js';
@@ -441,6 +434,7 @@ export class ArchwayWindow {
         const matches = [
           ...matchBrowserActions(input),
           ...suggest(input, {
+            spaces: this.state().spaces,
             tabs: this.tabs.suggestionTabs(),
             bookmarks: app.bookmarks.suggestions(),
             history: this.tabs.activeIsPrivate ? EMPTY_HISTORY_INDEX : app.history.index(),
@@ -454,6 +448,10 @@ export class ArchwayWindow {
         if (conversionOf(input, getLocale())) app.exchangeRates.refresh(show);
       },
       onSwitchTab: (id) => this.tabs.activate(id),
+      onSwitchSpace: (id) => this.tabs.switchSpace(id),
+      onMoveTabSpace: (id) => {
+        if (this.tabs.activeTabId) this.tabs.moveToSpace(this.tabs.activeTabId, id);
+      },
       onRunCommand: (id) => this.runDevCommand(id),
       onDragDownload: (id, contents) => app.runDownloadsCommand('drag', new URLSearchParams({ id }), contents),
       onSidebarMenu: (action) => {
@@ -828,7 +826,7 @@ export class ArchwayWindow {
     this.goInHistory(direction);
   }
 
-  private goInHistory(direction: HistoryDirection): void {
+  goInHistory(direction: HistoryDirection): void {
     const moved = direction === 'back' ? this.tabs.goBack() : this.tabs.goForward();
     if (moved) this.navigationHint.show(direction);
   }
@@ -884,6 +882,7 @@ export class ArchwayWindow {
       windowMaximized: this.window.isMaximized(),
       windowMenu: !IS_MAC,
       panelCollapsed: this.app.settings.get().panelCollapsed,
+      pinnedCollapsed: this.app.settings.get().pinnedCollapsed,
       addressInSidebar: (IS_MAC || this.drawnCaption) && this.app.settings.get().addressInSidebar,
       sidebarHoverOpen: this.app.settings.get().sidebarHoverOpen,
       drawnCaption: this.drawnCaption,
@@ -1853,6 +1852,9 @@ export class ArchwayWindow {
       case 'pin-tab':
         if (tabs.activeTabId) tabs.togglePin(tabs.activeTabId);
         break;
+      case 'toggle-pinned-section':
+        this.app.updateSettings({ pinnedCollapsed: !this.app.settings.get().pinnedCollapsed });
+        break;
       case 'reset-tab':
         if (tabs.activeTabId) tabs.resetPinned(tabs.activeTabId);
         break;
@@ -1873,6 +1875,9 @@ export class ArchwayWindow {
       case 'view-archive':
         tabs.openArchive();
         break;
+      case 'clear-archive':
+        this.app.clearClosedTabs();
+        break;
       case 'clean-tabs':
         void tabs.cleanTabs();
         break;
@@ -1882,8 +1887,14 @@ export class ArchwayWindow {
       case 'new-space':
         this.createSpace();
         break;
+      case 'manage-spaces':
+        tabs.openWorkspaces();
+        break;
+      case 'open-link-preferences':
+        tabs.openSettings();
+        break;
       case 'new-folder':
-        if (tabs.activeTabId) tabs.setTabGroup(tabs.activeTabId, tabs.newGroupName(t('window.newFolderName')));
+        if (tabs.activeTabId) tabs.pinIntoNewFolder(tabs.activeTabId, t('window.newFolderName'));
         break;
       case 'open-settings':
         tabs.openSettings();
@@ -1982,13 +1993,6 @@ export class ArchwayWindow {
       this.tabs.activeContents()?.once('did-navigate', removeHistory);
     }
     this.tabs.reloadIgnoringCache();
-  }
-
-  private focusNewTabSearch(): boolean {
-    const contents = this.tabs.activeContents();
-    if (!contents || contents.isDestroyed()) return false;
-    focusNewTabSearch(contents);
-    return true;
   }
 
   openFind(forward?: boolean): void {
@@ -2146,6 +2150,15 @@ export class ArchwayWindow {
   }
 
   private copyAddress(format: AddressFormat, page = this.tabs.activePage()): void {
+    if (format === 'url' && this.tabs.selectedTabIds.length > 1) {
+      const text = this.tabs.selectedTabIds
+        .map((id) => this.tabs.snapshotFor(id))
+        .filter((tab) => tab && canViewSource(tab.url))
+        .map((tab) => formatAddress(format, tab!.url, tab!.title, this.app.settings.get().stripTrackingOnCopy))
+        .join('\n');
+      if (text) clipboard.writeText(text);
+      return;
+    }
     if (page && canViewSource(page.url)) {
       clipboard.writeText(formatAddress(format, page.url, page.title, this.app.settings.get().stripTrackingOnCopy));
     }
@@ -2503,7 +2516,7 @@ export class ArchwayWindow {
           unsplit: () => tabs.unsplit(id),
           splitSelected: () => tabs.splitSelected(),
           moveToFolder: (name) => tabs.setTabGroup(id, name),
-          moveToNewFolder: () => tabs.setTabGroup(id, tabs.newGroupName(t('window.newFolderName'))),
+          moveToNewFolder: () => tabs.pinIntoNewFolder(id, t('window.newFolderName')),
         },
         {
           favorite: !this.isPrivate && this.app.favorites.has(tab.url),
@@ -2661,7 +2674,7 @@ export class ArchwayWindow {
         label: t('sidebarContext.newGroup'),
         enabled: tabs.activeTabId !== null,
         click: () => {
-          if (tabs.activeTabId) tabs.setTabGroup(tabs.activeTabId, tabs.newGroupName(t('window.newFolderName')));
+          if (tabs.activeTabId) tabs.pinIntoNewFolder(tabs.activeTabId, t('window.newFolderName'));
         },
       },
       ...(persistent

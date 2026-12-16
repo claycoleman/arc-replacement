@@ -394,6 +394,7 @@ export const zh = {
   'newTabButton.label': '新标签页',
   'newTabButton.title': '新标签页(⌘T)',
   'commandBar.placeholder': '搜索或输入地址',
+  'commandBar.space': '空间',
   'commandBar.pasteAndGo': '粘贴并前往',
   'commandBar.switchToTab': '切换到标签页',
   'commandBar.copyAnswer': '复制',

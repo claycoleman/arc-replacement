@@ -91,6 +91,7 @@ export interface BrowserState {
   windowMaximized?: boolean;
   windowMenu?: boolean;
   panelCollapsed: boolean;
+  pinnedCollapsed: boolean;
   addressInSidebar?: boolean;
   sidebarHoverOpen?: boolean;
   drawnCaption?: boolean;

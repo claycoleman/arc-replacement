@@ -19,7 +19,7 @@ export const SHORTCUTS = [
   { id: 'toggleBookmark', label: 'menu.toggleBookmark', accelerator: 'CmdOrCtrl+Alt+D' },
   { id: 'pinTab', label: 'window.pinTab', accelerator: 'CmdOrCtrl+D' },
   { id: 'allBookmarks', label: 'menu.allBookmarks', accelerator: 'CmdOrCtrl+Alt+B' },
-  { id: 'saveReadingPage', label: 'readingList.savePage', accelerator: 'CmdOrCtrl+Alt+R' },
+  { id: 'saveReadingPage', label: 'readingList.savePage', accelerator: 'CmdOrCtrl+Alt+Shift+R' },
   { id: 'newTab', label: 'menu.newTab', accelerator: 'CmdOrCtrl+T' },
   { id: 'closeTab', label: 'menu.closeTab', accelerator: 'CmdOrCtrl+W' },
   { id: 'reopenClosedTab', label: 'menu.reopenClosedTab', accelerator: 'CmdOrCtrl+Shift+T' },

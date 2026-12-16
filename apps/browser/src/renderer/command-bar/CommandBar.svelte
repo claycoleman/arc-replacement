@@ -15,6 +15,7 @@
     bookmark: 'star',
     history: 'history',
     command: 'gauge',
+    space: 'profile',
     answer: 'calculator',
     extension: 'extensions',
   } as const;
@@ -59,11 +60,14 @@
       void navigator.clipboard.writeText(suggestion.url).catch(() => undefined);
       finish({ type: 'dismiss' });
     } else if (suggestion.commandId) finish({ type: 'run-command', id: suggestion.commandId });
+    else if (suggestion.moveToSpaceId) finish({ type: 'move-tab-space', id: suggestion.moveToSpaceId });
+    else if (suggestion.spaceId) finish({ type: 'switch-space', id: suggestion.spaceId });
     else if (suggestion.tabId) finish({ type: 'switch-tab', id: suggestion.tabId });
     else finish({ type: 'submit', input: suggestion.url });
   }
 
   function detail(suggestion: AddressSuggestion): string {
+    if (suggestion.kind === 'space') return t('commandBar.space');
     if (suggestion.kind === 'command' || suggestion.kind === 'answer' || suggestion.kind === 'extension')
       return suggestion.hint ?? '';
     return suggestion.kind === 'tab' ? t('commandBar.switchToTab') : displayHost(suggestion.url);
