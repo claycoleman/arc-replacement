@@ -858,7 +858,7 @@
     background: transparent;
     color: var(--text-muted);
     font: inherit;
-    font-size: 11px;
+    font-size: var(--text-xs);
     text-align: left;
   }
 
@@ -902,7 +902,7 @@
     right: 5px;
     bottom: 1px;
     color: var(--accent);
-    font-size: 15px;
+    font-size: var(--text-xl);
     font-weight: 700;
     line-height: 1;
     text-shadow: 0 0 3px var(--card-active);

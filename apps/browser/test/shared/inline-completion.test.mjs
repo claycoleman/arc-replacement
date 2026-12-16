@@ -25,7 +25,7 @@ test('the typed text keeps its case, scheme and www', () => {
 
 test('a typed path completes to the whole address', () => {
   assert.deepEqual(
-    inlineCompletion('github.com/ys', [history('https://github.com/claycoleman/arc-replacement?tab=readme')]),
+    inlineCompletion('github.com/cl', [history('https://github.com/claycoleman/arc-replacement?tab=readme')]),
     {
       text: 'github.com/claycoleman/arc-replacement?tab=readme',
       url: 'https://github.com/claycoleman/arc-replacement?tab=readme',

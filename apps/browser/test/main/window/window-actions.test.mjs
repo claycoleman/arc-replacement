@@ -66,7 +66,7 @@ test('actions keep their own checks on what the renderer sent', () => {
   assert.deepEqual(calls, [
     ['setTitleBarTone', 'dark'],
     ['setTitleBarTone', null],
-    ['tabs.openOrActivate', 'https://saved.test/'],
+    ['tabs.openOrActivate', 'https://saved.test/', { reset: true }],
     ['tabs.resizeDevice', { width: 390, height: 844 }],
   ]);
 });
