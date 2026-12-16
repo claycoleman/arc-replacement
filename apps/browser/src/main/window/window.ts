@@ -120,6 +120,7 @@ import { clearSiteData, sharedDomain, siteCookies } from '../privacy/site-data.j
 import { chatgptPrompt, sendChatgptPrompt } from '../address-bar/chatgpt-prompt.js';
 import { EMPTY_HISTORY_INDEX, suggest } from '../address-bar/suggestions.js';
 import { answerFor, conversionOf, type ExchangeRates } from '../address-bar/answers.js';
+import { TAB_CYCLE_WINDOW_MS } from '../tabs/tab-shortcuts.js';
 import { MAX_SPLIT_PANES, TabManager, type CloseApproval, type DetachedTab, type PageReader } from '../tabs/tabs.js';
 import { WindowClose } from './close-windows.js';
 import { resolveInput, withoutHash } from '../address-bar/url.js';
@@ -319,6 +320,9 @@ export class ArchwayWindow {
   private readonly responsiveScans = new Map<string, ResponsiveScanManager>();
   private selectingAgentDirectory = false;
   private readonly ui: WebContentsView;
+  private readonly switcher: WebContentsView;
+  private switcherShown = false;
+  private switcherExpiry: NodeJS.Timeout | null = null;
   readonly uiContents: Electron.WebContents;
   readonly floatingChat: FloatingChat;
   private readonly commandHost: CommandBarHost;
@@ -371,6 +375,18 @@ export class ArchwayWindow {
     });
     this.uiContents = this.ui.webContents;
     if (this.glassApplied) this.ui.setBackgroundColor('#00000000');
+    this.switcher = new WebContentsView({
+      webPreferences: {
+        preload: preloadPath('preload'),
+        sandbox: true,
+        contextIsolation: true,
+        nodeIntegration: false,
+      },
+    });
+    this.switcher.setBackgroundColor('#00000000');
+    this.switcher.webContents.on('will-navigate', (event) => event.preventDefault());
+    this.switcher.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+    void loadRenderer(this.switcher.webContents, rendererPath('switcher.html'), { lang: getLocale() });
     this.uiContents.on('will-navigate', (event) => event.preventDefault());
     this.uiContents.setWindowOpenHandler(() => ({ action: 'deny' }));
     watchInterfaceBridge(this.uiContents, { onStuck: () => app.onInterfaceStuck(this) });
@@ -866,12 +882,28 @@ export class ArchwayWindow {
       if (this.window.isDestroyed() || this.uiContents.isDestroyed()) return;
       this.placeFloatingChat();
       const started = performance.now();
-      const serialized = JSON.stringify(this.state());
+      const state = this.state();
+      const serialized = JSON.stringify(state);
       bench?.countWrite('state', serialized.length, performance.now() - started);
       if (serialized === this.lastPushedState) return;
       this.lastPushedState = serialized;
       this.uiContents.send(IpcChannel.state, serialized);
       this.floatingChat.contents?.send(IpcChannel.state, serialized);
+      if (state.tabSwitcher && !this.switcher.webContents.isDestroyed()) {
+        if (!this.switcherShown) {
+          this.window.contentView.addChildView(this.switcher);
+          this.switcherShown = true;
+          this.placeTabSwitcher();
+        }
+        this.switcher.webContents.send(IpcChannel.state, serialized);
+        if (this.switcherExpiry) clearTimeout(this.switcherExpiry);
+        this.switcherExpiry = setTimeout(() => this.pushState(), TAB_CYCLE_WINDOW_MS + 20);
+      } else if (this.switcherShown) {
+        this.window.contentView.removeChildView(this.switcher);
+        this.switcherShown = false;
+        if (this.switcherExpiry) clearTimeout(this.switcherExpiry);
+        this.switcherExpiry = null;
+      }
     });
   };
 
@@ -3004,7 +3036,20 @@ export class ArchwayWindow {
     this.findBar.relayout(this.window);
     this.peek.relayout();
     this.agentControl.layout();
+    this.placeTabSwitcher();
     return radius;
+  }
+
+  private placeTabSwitcher(): void {
+    if (!this.switcherShown || this.window.isDestroyed()) return;
+    const width = 380;
+    const height = 244;
+    this.switcher.setBounds({
+      x: Math.round(this.pageArea.x + Math.max(0, this.pageArea.width - width) / 2),
+      y: this.pageArea.y + 72,
+      width,
+      height,
+    });
   }
 }
 

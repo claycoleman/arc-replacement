@@ -52,6 +52,7 @@ export default defineConfig({
         'autofill-picker': page('autofill-picker.html'),
         import: page('import.html'),
         peek: page('peek.html'),
+        switcher: page('switcher.html'),
       },
     },
   },

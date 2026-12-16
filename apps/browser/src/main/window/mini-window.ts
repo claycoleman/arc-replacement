@@ -49,6 +49,7 @@ export function openMiniWindow(url: string, host: MiniWindowHost): void {
     ...(IS_MAC && { titleBarStyle: 'hidden', trafficLightPosition: { x: 14, y: (PEEK_HEADER - 14) / 2 } }),
   });
   themeNativeTitleBar(window);
+  if (!IS_MAC) window.setMenuBarVisibility(false);
   // Opened from another app, the window must be key, or activation raises the last main window over it.
   window.focus();
   const mini = { window, peek: undefined as unknown as LinkPeek };

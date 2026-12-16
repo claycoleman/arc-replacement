@@ -14,7 +14,6 @@ const DEV_COMMAND_PREFIX = '>';
 const ACTION_COMMAND_PREFIX = '/';
 const ACTION_COMMAND_IDS = new Set([
   'pin-tab',
-  'toggle-pinned-section',
   'collapse-pinned',
   'expand-pinned',
   'reset-tab',
@@ -56,11 +55,8 @@ function autoReloadLabel(seconds: AutoReloadSeconds): string {
 export function devCommands(): readonly DevCommand[] {
   return [
     { id: 'pin-tab', title: 'Pin or unpin this tab', shortcut: '⌘D', keywords: 'pin pinned current tab' },
-    {
-      id: 'toggle-pinned-section',
-      title: 'Collapse or expand pinned tabs',
-      keywords: 'collapse expand pinned section tabs',
-    },
+    { id: 'collapse-pinned', title: 'Collapse pinned tabs', keywords: 'collapse pinned section tabs' },
+    { id: 'expand-pinned', title: 'Expand pinned tabs', keywords: 'expand pinned section tabs' },
     { id: 'reset-tab', title: 'Reset this pinned tab', keywords: 'reset pinned tab original home url slash' },
     { id: 'edit-pinned-url', title: 'Edit pinned tab URL', keywords: 'edit change pinned tab url home' },
     {
