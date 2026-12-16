@@ -908,8 +908,8 @@ export const en = {
   'tabPanel.favorites': 'Favorites',
   'tabPanel.expandSidebar': 'Expand sidebar',
   'tabPanel.collapseSidebar': 'Collapse sidebar',
-  'tabPanel.expandSidebarTitle': 'Expand sidebar (⇧⌘P)',
-  'tabPanel.collapseSidebarTitle': 'Collapse sidebar (⇧⌘P)',
+  'tabPanel.expandSidebarTitle': 'Expand sidebar (⌘S)',
+  'tabPanel.collapseSidebarTitle': 'Collapse sidebar (⌘S)',
 
   'settings.themeLight': 'Light',
   'settings.updateUnavailable': "Development builds don't update themselves.",

@@ -387,11 +387,13 @@ export function buildMenu(actions: MenuActions, shortcuts: ShortcutOverrides): M
           acceleratorWorksWhenHidden: true,
           click: actions.toggleAddressBar,
         },
-        {
-          label: t('menu.toggleFullScreen'),
-          accelerator: isMac ? 'Ctrl+Command+F' : 'F11',
-          click: actions.toggleFullScreen,
-        },
+        isMac
+          ? { role: 'togglefullscreen' }
+          : {
+              label: t('menu.toggleFullScreen'),
+              accelerator: 'F11',
+              click: actions.toggleFullScreen,
+            },
         { label: t('agentPanel.toggle'), accelerator: key('toggleAgentPanel'), click: actions.toggleAgentPanel },
         { type: 'separator' },
         { label: t('menu.viewSource'), accelerator: key('viewSource'), click: actions.viewSource },

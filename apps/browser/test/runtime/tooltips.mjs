@@ -131,12 +131,12 @@ app
 
     const toggle = 'header .panel-toggle';
     const title = await run(`document.querySelector('${toggle}').title`);
-    assert.equal(title, 'Collapse sidebar (⇧⌘P)');
+    assert.equal(title, 'Collapse sidebar (⌘S)');
     await hover(toggle);
     assert.equal(await run(`document.querySelector('${toggle}').hasAttribute('title')`), false);
     const shown = await waitFor('show-tooltip');
     assert.equal(shown.tooltip.text, 'Collapse sidebar');
-    const keys = process.platform === 'darwin' ? ['⇧', '⌘', 'P'] : ['Ctrl', 'Shift', 'P'];
+    const keys = process.platform === 'darwin' ? ['⌘', 'S'] : ['Ctrl', 'S'];
     assert.deepEqual(shown.tooltip.keys, keys);
     assert.ok(shown.tooltip.anchor.width > 0 && shown.tooltip.anchor.height > 0);
     assert.match(shown.tooltip.theme.accent, /\S/);

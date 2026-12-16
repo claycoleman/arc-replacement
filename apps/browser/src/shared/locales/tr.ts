@@ -917,8 +917,8 @@ export const tr: Record<MessageKey, string> = {
   'tabPanel.favorites': 'Favoriler',
   'tabPanel.expandSidebar': 'Yan paneli genişlet',
   'tabPanel.collapseSidebar': 'Yan paneli daralt',
-  'tabPanel.expandSidebarTitle': 'Yan paneli genişlet (⇧⌘P)',
-  'tabPanel.collapseSidebarTitle': 'Yan paneli daralt (⇧⌘P)',
+  'tabPanel.expandSidebarTitle': 'Yan paneli genişlet (⌘S)',
+  'tabPanel.collapseSidebarTitle': 'Yan paneli daralt (⌘S)',
 
   'settings.themeLight': 'Açık',
   'settings.updateUnavailable': 'Geliştirme sürümü kendini güncellemez.',

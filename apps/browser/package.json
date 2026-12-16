@@ -135,7 +135,7 @@
     ],
     "protocols": [
       {
-        "name": "Web sayfas\u0131",
+        "name": "Web Page",
         "schemes": [
           "http",
           "https"
