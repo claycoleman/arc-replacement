@@ -186,8 +186,15 @@ export class WorkspaceStore {
       .map(({ id, name, icon, theme }) => ({ id, name, icon, ...(theme && { theme }) }));
   }
   save(name: unknown, window: SavedWindow): boolean {
+    return this.saveWithId(name, window) !== null;
+  }
+  saveWithId(
+    name: unknown,
+    window: SavedWindow,
+    extra: Pick<Workspace, 'icon' | 'isolated' | 'profile' | 'theme'> = { icon: null },
+  ): string | null {
     const snapshot = workspaceSnapshot(window);
-    return !!snapshot && this.add(name, snapshot) !== null;
+    return snapshot ? this.add(name, snapshot, extra) : null;
   }
   create(name: unknown): string | null {
     return this.add(name, { activeTabId: null, tabs: [] });
@@ -376,7 +383,7 @@ export class WorkspaceStore {
   private add(
     name: unknown,
     window: SavedWindow,
-    extra: Pick<Workspace, 'icon' | 'isolated' | 'theme'> = { icon: null },
+    extra: Pick<Workspace, 'icon' | 'isolated' | 'profile' | 'theme'> = { icon: null },
   ): string | null {
     const valid = tabGroupName(name);
     if (!valid || this.entries.length >= MAX_SPACES || this.entries.some((item) => item.name === valid)) return null;

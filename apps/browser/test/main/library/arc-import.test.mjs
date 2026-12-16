@@ -21,6 +21,7 @@ const {
   importErrorMessage,
   importPlace,
   isArcSidebar,
+  parseArcLinkRouting,
   parseArcSidebar,
 } = browserImport;
 
@@ -57,7 +58,38 @@ function sidebar() {
     tab('fav', 'top', 'https://fav.example.com/', 'Favori'),
   ];
   const spaces = [
-    { id: 's-1', title: 'İş', newContainerIDs: [{ unpinned: {} }, 'unpin-work', { pinned: {} }, 'pin-work'] },
+    {
+      id: 's-1',
+      title: 'İş',
+      profile: { custom: { _0: { directoryBasename: 'Profile 1' } } },
+      customInfo: {
+        iconType: { emoji_v2: '💼', emoji: 128188 },
+        windowTheme: {
+          background: {
+            single: {
+              _0: {
+                style: {
+                  color: {
+                    _0: {
+                      blendedGradient: {
+                        _0: {
+                          baseColors: [
+                            { red: 1, green: 0, blue: 0, alpha: 1 },
+                            { red: 0, green: 0.5, blue: 1, alpha: 1 },
+                          ],
+                          modifiers: { noiseFactor: 0.4 },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+      newContainerIDs: [{ unpinned: {} }, 'unpin-work', { pinned: {} }, 'pin-work'],
+    },
     { id: 's-2', containerIDs: ['unpinned', 'missing', 'pinned', 'pin-home'] },
   ];
   return {
@@ -94,6 +126,14 @@ test('Arc spaces, nested folders and Favorites become bookmark folders; unpinned
 
 test('each Arc space becomes a workspace of its pinned and unpinned tabs, repeated across spaces but not within one', () => {
   const { spaces } = parseArcSidebar(sidebar());
+  assert.equal(spaces[0].icon, '💼');
+  assert.equal(spaces[0].profile, 'Profile 1');
+  assert.deepEqual(spaces[0].theme, {
+    colors: ['#ff0000', '#0080ff'],
+    intensity: 50,
+    texture: 'grain',
+    textureStrength: 40,
+  });
   assert.deepEqual(
     spaces.map(({ name, tabs }) => [name, tabs.map(({ url, group, pinned }) => [url, group, pinned])]),
     [
@@ -136,6 +176,9 @@ test('importing the sidebar saves workspace tabs once per space name', async () 
     const opened = spaces.open(spaces.list().find(({ name }) => name === 'İş').id);
     assert.equal(opened.tabs.filter((tab) => tab.pinnedUrl === tab.url).length, 4);
     assert.equal(opened.tabs.filter((tab) => tab.pinnedUrl === null).length, 1);
+    assert.match(spaces.profile(spaces.list().find(({ name }) => name === 'İş').id) ?? '', /^[0-9a-f-]{36}$/);
+    assert.equal(spaces.profile(spaces.list().find(({ name }) => name === 'Alan 1').id), null);
+    assert.deepEqual(spaces.spaces().find(({ name }) => name === 'İş')?.theme?.colors, ['#ff0000', '#0080ff']);
     assert.equal((await importArcSidebar(store, file, spaces)).workspaces, 0);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
@@ -194,6 +237,68 @@ test('the sidebar file is imported read-only and a half-written file asks to clo
     fs.writeFileSync(file, content.slice(0, 40));
     const error = await importArcSidebar(store, file).catch((caught) => caught);
     assert.equal(importErrorMessage(error), i18n.t('browserImport.bookmarksUnreadable'));
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+const routingRule = (id, operator, text, destination) => ({
+  id,
+  destination,
+  sourceComponents: [
+    {
+      id: `${id}-source`,
+      componentType: { urlMatch: { _0: { [operator]: {} }, _1: text } },
+    },
+  ],
+});
+const spaceDestination = (space) => ({ space: { _0: { space: { _0: space } } } });
+
+test('Arc link routing imports URL contains and exact rules into their imported spaces', () => {
+  const parsed = parseArcLinkRouting(
+    {
+      version: 1,
+      defaultDestination: { space: { _0: { mostRecent: {} } } },
+      rules: [
+        routingRule('r-1', 'contains', 'github.com/acme', spaceDestination('s-1')),
+        routingRule('r-2', 'equals', 'https://docs.example.com/handbook?x=1', spaceDestination('s-2')),
+        routingRule('r-3', 'contains', 'gone.example', spaceDestination('missing')),
+        { id: 'r-4', destination: spaceDestination('s-1'), sourceComponents: [] },
+      ],
+    },
+    new Map([
+      ['s-1', 'work'],
+      ['s-2', 'home'],
+    ]),
+  );
+  assert.deepEqual(parsed.rules, [
+    { host: 'github.com/acme', path: '', space: 'work', match: 'contains' },
+    { host: 'docs.example.com', path: '/handbook?x=1', space: 'home', match: 'exact' },
+  ]);
+  assert.equal(parsed.skipped, 2);
+  assert.equal(parsed.externalLinkDefault, 'most-recent-space');
+});
+
+test('a sidebar import picks up adjacent Arc link routing and the Little Arc default', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'archway-arc-routing-'));
+  try {
+    const file = path.join(dir, 'StorableSidebar.json');
+    fs.writeFileSync(file, JSON.stringify(sidebar()));
+    fs.writeFileSync(
+      path.join(dir, 'StorableLinkRouting.json'),
+      JSON.stringify({
+        version: 1,
+        defaultDestination: { littleArc: { _0: { mostRecent: {} } } },
+        rules: [routingRule('r-1', 'contains', 'github.com', spaceDestination('s-1'))],
+      }),
+    );
+    const store = new BookmarkStore(path.join(dir, 'profile'));
+    const spaces = new WorkspaceStore(path.join(dir, 'profile'));
+    const result = await importArcSidebar(store, file, spaces);
+    assert.equal(result.externalLinkDefault, 'little-arc');
+    assert.equal(result.spaceRules.length, 1);
+    assert.equal(result.spaceRules[0].host, 'github.com');
+    assert.ok(spaces.list().some((space) => space.id === result.spaceRules[0].space));
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

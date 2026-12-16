@@ -54,5 +54,5 @@ This file is the working parity ledger for Archway. `ARC_SPEC.md` remains the it
 4. Complete Split View directions and orientation controls.
 5. Deepen Air Traffic Control lifecycle UX and per-profile routing behavior.
 6. Finish exact pinned collapse and drag/drop section behavior.
-7. Extend Arc import into themes, link rules, cookies/passwords where safely decryptable, extensions and Boosts/Easels.
+7. Extend Arc import into cookies/passwords where safely decryptable, extensions and Boosts/Easels.
 8. Produce signed macOS and Windows releases and validate them on real systems.

@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -12,6 +13,8 @@ import {
 import { isWebUrl, type HistoryStore, type ImportedVisit } from './history.js';
 import { t } from '../../shared/i18n.js';
 import type { BrowserImportResult, Favorite } from '../../shared/types.js';
+import { sanitizeSpaceRules, type SpaceRule } from '../../shared/space-rules.js';
+import type { FrameTheme } from '../../shared/frame-theme.js';
 import type { FavoriteStore } from './favorites.js';
 import type { WorkspaceStore } from './workspaces.js';
 
@@ -32,6 +35,8 @@ export interface BookmarkImportResult {
   skipped: number;
   workspaces?: number;
   favorites?: number;
+  spaceRules?: SpaceRule[];
+  externalLinkDefault?: 'little-arc' | 'most-recent-space';
 }
 
 interface BrowserImporters {
@@ -47,7 +52,11 @@ interface SpaceTab {
 }
 
 interface ImportedSpace {
+  arcId: string | null;
   name: string;
+  icon: string | null;
+  profile: string | null;
+  theme?: FrameTheme;
   tabs: SpaceTab[];
 }
 
@@ -117,6 +126,7 @@ const CHROMIUM_ROOTS = ['bookmark_bar', 'other', 'synced'] as const;
 const WEBKIT_EPOCH_OFFSET_MS = 11_644_473_600_000;
 const FIREFOX_PLACES = 'places.sqlite';
 const ARC_SIDEBAR = 'StorableSidebar.json';
+const ARC_LINK_ROUTING = 'StorableLinkRouting.json';
 const FIREFOX_ROOTS = ['toolbar_____', 'menu________', 'unfiled_____', 'mobile______'] as const;
 const FIREFOX_BOOKMARK = 1;
 const FIREFOX_FOLDER = 2;
@@ -263,9 +273,12 @@ interface ArcItem {
 }
 
 interface ArcSpace {
+  id?: unknown;
   title?: unknown;
+  profile?: unknown;
   containerIDs?: unknown;
   newContainerIDs?: unknown;
+  customInfo?: unknown;
 }
 
 export function arcSidebarSources(place = importPlace()): ImportSource[] {
@@ -286,6 +299,67 @@ function idAfter(list: unknown, matches: (entry: unknown) => boolean): string[] 
   return list.flatMap((entry, index) =>
     matches(entry) && typeof list[index + 1] === 'string' ? [list[index + 1] as string] : [],
   );
+}
+
+function arcColor(value: unknown): string | null {
+  if (!value || typeof value !== 'object') return null;
+  const color = value as { red?: unknown; green?: unknown; blue?: unknown; alpha?: unknown };
+  if (![color.red, color.green, color.blue].every((channel) => typeof channel === 'number' && Number.isFinite(channel)))
+    return null;
+  if (typeof color.alpha === 'number' && color.alpha <= 0) return null;
+  const byte = (channel: unknown) => Math.round(Math.min(1, Math.max(0, channel as number)) * 255);
+  return `#${[color.red, color.green, color.blue].map((channel) => byte(channel).toString(16).padStart(2, '0')).join('')}`;
+}
+
+function arcSpaceIcon(customInfo: unknown): string | null {
+  const iconType = (customInfo as { iconType?: unknown } | null)?.iconType;
+  if (!iconType || typeof iconType !== 'object') return null;
+  const icon = iconType as { emoji_v2?: unknown; emoji?: unknown };
+  if (typeof icon.emoji_v2 === 'string' && icon.emoji_v2.trim()) return icon.emoji_v2;
+  if (typeof icon.emoji === 'number' && icon.emoji > 0) {
+    try {
+      return String.fromCodePoint(icon.emoji);
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+
+function arcSpaceProfile(profile: unknown): string | null {
+  if (!profile || typeof profile !== 'object') return null;
+  const directory = (profile as { custom?: { _0?: { directoryBasename?: unknown } } }).custom?._0?.directoryBasename;
+  return typeof directory === 'string' && directory.trim() ? directory.trim() : null;
+}
+
+function arcSpaceTheme(customInfo: unknown): FrameTheme | undefined {
+  const style = (
+    customInfo as {
+      windowTheme?: { background?: { single?: { _0?: { style?: { color?: { _0?: unknown } } } } } };
+    } | null
+  )?.windowTheme?.background?.single?._0?.style?.color?._0;
+  if (!style || typeof style !== 'object') return undefined;
+  const single = (style as { blendedSingleColor?: { _0?: { color?: unknown; modifiers?: unknown } } })
+    .blendedSingleColor?._0;
+  const gradient = (style as { blendedGradient?: { _0?: { baseColors?: unknown; modifiers?: unknown } } })
+    .blendedGradient?._0;
+  const colors = single
+    ? [arcColor(single.color)].filter((color): color is string => color !== null)
+    : Array.isArray(gradient?.baseColors)
+      ? gradient.baseColors
+          .map(arcColor)
+          .filter((color): color is string => color !== null)
+          .slice(0, 3)
+      : [];
+  if (colors.length === 0) return undefined;
+  const modifiers = (single?.modifiers ?? gradient?.modifiers) as { noiseFactor?: unknown } | undefined;
+  const noise = typeof modifiers?.noiseFactor === 'number' ? modifiers.noiseFactor : 0;
+  return {
+    colors,
+    intensity: 50,
+    texture: noise > 0 ? 'grain' : 'none',
+    textureStrength: Math.round(Math.min(1, Math.max(0, noise)) * 100),
+  };
 }
 
 const isPinnedMarker = (entry: unknown) =>
@@ -383,7 +457,17 @@ export function parseArcSidebar(data: unknown): ParsedArcSidebar {
     const containers = arcSpace.newContainerIDs ?? arcSpace.containerIDs;
     for (const id of idAfter(containers, isPinnedMarker)) addRoot(id, name, own, true, true);
     for (const id of idAfter(containers, isUnpinnedMarker)) addRoot(id, name, own, false, false);
-    if (own.size > 0) spaces.push({ name, tabs: [...own.values()] });
+    if (own.size > 0) {
+      const theme = arcSpaceTheme(arcSpace.customInfo);
+      spaces.push({
+        arcId: typeof arcSpace.id === 'string' ? arcSpace.id : null,
+        name,
+        icon: arcSpaceIcon(arcSpace.customInfo),
+        profile: arcSpaceProfile(arcSpace.profile),
+        ...(theme && { theme }),
+        tabs: [...own.values()],
+      });
+    }
   }
   const favoritesRoot = t('browserImport.arcFavorites');
   for (const id of idAfter(container.topAppsContainerIDs, isProfileMarker)) {
@@ -395,21 +479,88 @@ export function parseArcSidebar(data: unknown): ParsedArcSidebar {
   return { bookmarks, folders: importedFolders, skipped, spaces, favorites };
 }
 
-function saveSpaces(workspaces: WorkspaceStore, spaces: readonly ImportedSpace[]): number {
-  return spaces.filter(({ name, tabs }) =>
-    workspaces.save(name.slice(0, 80), {
-      activeTabId: null,
-      tabs: tabs.slice(0, 200).map((tab, index) => ({
-        id: String(index),
-        url: tab.url,
-        title: tab.title || tab.url,
-        faviconUrl: null,
-        pinnedUrl: tab.pinned ? tab.url : null,
-        group: tab.group,
-        history: null,
-      })),
-    }),
-  ).length;
+function saveSpaces(workspaces: WorkspaceStore, spaces: readonly ImportedSpace[]): Map<string, string> {
+  const imported = new Map<string, string>();
+  const profiles = new Map<string, string>();
+  for (const { arcId, name, icon, profile, theme, tabs } of spaces) {
+    const sharedProfile = profile ? (profiles.get(profile) ?? randomUUID()) : null;
+    if (profile && sharedProfile) profiles.set(profile, sharedProfile);
+    const id = workspaces.saveWithId(
+      name.slice(0, 80),
+      {
+        activeTabId: null,
+        tabs: tabs.slice(0, 200).map((tab, index) => ({
+          id: String(index),
+          url: tab.url,
+          title: tab.title || tab.url,
+          faviconUrl: null,
+          pinnedUrl: tab.pinned ? tab.url : null,
+          group: tab.group,
+          history: null,
+        })),
+      },
+      { icon, ...(sharedProfile && { profile: sharedProfile }), ...(theme && { theme }) },
+    );
+    if (id && arcId) imported.set(arcId, id);
+  }
+  return imported;
+}
+
+function singleKey(value: unknown): [string, unknown] | null {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  const entries = Object.entries(value);
+  return entries.length === 1 ? entries[0] : null;
+}
+
+function routingSpaceId(destination: unknown): string | null {
+  const outer = singleKey(destination);
+  if (outer?.[0] !== 'space') return null;
+  const target = singleKey((outer[1] as { _0?: unknown } | null)?._0);
+  if (target?.[0] !== 'space') return null;
+  const id = (target[1] as { _0?: unknown } | null)?._0;
+  return typeof id === 'string' && id ? id : null;
+}
+
+function routingDefault(destination: unknown): 'little-arc' | 'most-recent-space' | null {
+  const outer = singleKey(destination);
+  if (!outer) return null;
+  if (outer[0] === 'littleArc') return 'little-arc';
+  if (outer[0] === 'mostRecent') return 'most-recent-space';
+  if (outer[0] !== 'space') return null;
+  const target = singleKey((outer[1] as { _0?: unknown } | null)?._0);
+  return target?.[0] === 'mostRecent' ? 'most-recent-space' : null;
+}
+
+export function parseArcLinkRouting(
+  data: unknown,
+  spaces: ReadonlyMap<string, string>,
+): { rules: SpaceRule[]; skipped: number; externalLinkDefault: 'little-arc' | 'most-recent-space' | null } {
+  const source = (data as { rules?: unknown; defaultDestination?: unknown } | null)?.rules;
+  if (!Array.isArray(source)) throw new SyntaxError('Not an Arc link routing file');
+  const rules: object[] = [];
+  let skipped = 0;
+  for (const rule of source) {
+    const components = (rule as { sourceComponents?: unknown } | null)?.sourceComponents;
+    if (!Array.isArray(components) || components.length !== 1) {
+      skipped++;
+      continue;
+    }
+    const match = (components[0] as { componentType?: { urlMatch?: unknown } } | null)?.componentType?.urlMatch;
+    const operator = singleKey((match as { _0?: unknown } | null)?._0);
+    const text = (match as { _1?: unknown } | null)?._1;
+    const arcSpace = routingSpaceId((rule as { destination?: unknown } | null)?.destination);
+    const space = arcSpace ? spaces.get(arcSpace) : null;
+    if (!operator || !['contains', 'equals'].includes(operator[0]) || typeof text !== 'string' || !space) {
+      skipped++;
+      continue;
+    }
+    rules.push({ host: text, path: '', space, match: operator[0] === 'equals' ? 'exact' : 'contains' });
+  }
+  return {
+    rules: sanitizeSpaceRules(rules),
+    skipped,
+    externalLinkDefault: routingDefault((data as { defaultDestination?: unknown } | null)?.defaultDestination),
+  };
 }
 
 export async function importArcSidebar(
@@ -427,11 +578,26 @@ export async function importArcSidebar(
   }
   const parsed = parseArcSidebar(data);
   const added = store.importBookmarks(parsed.bookmarks, parsed.folders);
+  const spaceIds = workspaces ? saveSpaces(workspaces, parsed.spaces) : new Map<string, string>();
+  let spaceRules: SpaceRule[] = [];
+  let externalLinkDefault: BookmarkImportResult['externalLinkDefault'];
+  try {
+    const routing = parseArcLinkRouting(
+      JSON.parse(await fs.promises.readFile(path.join(path.dirname(file), ARC_LINK_ROUTING), 'utf8')),
+      spaceIds,
+    );
+    spaceRules = routing.rules;
+    externalLinkDefault = routing.externalLinkDefault ?? undefined;
+  } catch {
+    // Routing is optional; Arc only writes the file after link rules are created.
+  }
   return {
     ...added,
     skipped: parsed.skipped + parsed.bookmarks.length - added.bookmarks,
-    workspaces: workspaces ? saveSpaces(workspaces, parsed.spaces) : 0,
+    workspaces: spaceIds.size,
     favorites: favoriteStore?.importMany(parsed.favorites) ?? 0,
+    ...(spaceRules.length > 0 && { spaceRules }),
+    ...(externalLinkDefault && { externalLinkDefault }),
   };
 }
 

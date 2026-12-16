@@ -1279,6 +1279,19 @@ function startBrowser(): void {
       const result = await importBookmarkFile(bookmarks, file, workspaces, favorites);
       if (result.bookmarks > 0 || result.folders > 0) bookmarksChanged();
       if (result.workspaces) workspacesChanged();
+      const patch: {
+        spaceRules?: typeof result.spaceRules;
+        externalLinkDefault?: typeof result.externalLinkDefault;
+      } = {};
+      if (result.spaceRules?.length) {
+        const key = (rule: { match?: string; host: string; path: string; space: string }) =>
+          `${rule.match ?? 'domain'}|${rule.host}|${rule.path}|${rule.space}`;
+        const known = new Set(settings.get().spaceRules.map(key));
+        const rules = [...settings.get().spaceRules, ...result.spaceRules.filter((rule) => !known.has(key(rule)))];
+        if (rules.length !== settings.get().spaceRules.length) patch.spaceRules = rules;
+      }
+      if (result.externalLinkDefault) patch.externalLinkDefault = result.externalLinkDefault;
+      if (Object.keys(patch).length > 0) updateSettings(patch);
       return result;
     },
     importHistory: async (file) => {
