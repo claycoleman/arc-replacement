@@ -7,7 +7,7 @@ import { themeNativeTitleBar } from './native-title-bar.js';
 
 const WIDTH = 480;
 const HEIGHT = 680;
-const AUTO_ARCHIVE_MS = 12 * 60 * 60 * 1000;
+const AUTO_ARCHIVE_MS = 6 * 60 * 60 * 1000;
 
 export interface MiniWindowHost {
   page: string;
@@ -16,7 +16,7 @@ export interface MiniWindowHost {
   createPageView: () => WebContentsView;
   createOverlay: () => WebContentsView;
   upgradeHttp: (url: string) => string | null;
-  onPromote: (page: PeekedPage) => WindowOpener;
+  onPromote: (page: PeekedPage, split?: boolean, chooseSpace?: boolean) => WindowOpener;
   onArchive: (page: { url: string; title: string }) => void;
 }
 
@@ -73,9 +73,9 @@ export function openMiniWindow(url: string, host: MiniWindowHost): void {
       return view;
     },
     upgradeHttp: host.upgradeHttp,
-    onPromote: (page) => {
+    onPromote: (page, _split, chooseSpace) => {
       promoted = true;
-      const openWindow = host.onPromote(page);
+      const openWindow = host.onPromote(page, false, chooseSpace);
       window.close();
       return openWindow;
     },

@@ -112,7 +112,8 @@
   const split = $derived(new Set(splitTabIds));
 
   function selectTab(event: MouseEvent, id: TabId): void {
-    if (event.shiftKey) send({ type: 'select-tab', id, mode: 'range' });
+    if ((event.metaKey || event.ctrlKey) && event.altKey) send({ type: 'open-mini-tab', id });
+    else if (event.shiftKey) send({ type: 'select-tab', id, mode: 'range' });
     else if (event.metaKey || event.ctrlKey) send({ type: 'select-tab', id, mode: 'toggle' });
     else send({ type: 'activate-tab', id, animate: event.detail > 0 });
   }

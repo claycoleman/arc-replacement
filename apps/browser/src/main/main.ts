@@ -325,7 +325,7 @@ function startBrowser(): void {
 
   const windows: ArchwayWindow[] = [];
   const sharedTabs = new SharedTabs<TabManager>(
-    () => windows.filter((window) => !window.isPrivate && !window.webApp).map((window) => window.tabs),
+    () => windows.filter((window) => !window.isPrivate && !window.webApp && !window.blank).map((window) => window.tabs),
     () => settings.get().sameTabsEveryWindow && !quit.isQuitting,
   );
   let folderSync: FolderSync | null = null;
@@ -581,7 +581,11 @@ function startBrowser(): void {
   const windowsToSave = () =>
     windows
       .filter((window) => !window.isPrivate)
-      .map((window) => ({ ...window.tabs.toSavedWindow(), ...(window.webApp && { webAppId: window.webApp.id }) }));
+      .map((window) => ({
+        ...window.tabs.toSavedWindow(),
+        ...(window.webApp && { webAppId: window.webApp.id }),
+        ...(window.blank && { blank: true }),
+      }));
   const sessionSnapshot = (): SavedSession => {
     const saved = windowsToSave();
     return {
@@ -1176,6 +1180,7 @@ function startBrowser(): void {
   });
 
   const exchangeRates = new ExchangeRates({ endpoint: bench ? null : RATES_ENDPOINT });
+  let openMiniHandler: (url: string) => void = () => {};
   const context: AppContext = {
     icon: appIcon,
     daily,
@@ -1285,6 +1290,9 @@ function startBrowser(): void {
     updateSettings,
     deviceId: () => deviceId,
     openWindow: (options) => openWindow(options),
+    openMini: (url) => {
+      if (settings.get().miniWindow) openMiniHandler(url);
+    },
     switchProfile: (profile, from) => {
       const target = [...windows].reverse().find((window) => window.profile === profile);
       if (target) target.focus();
@@ -1352,7 +1360,7 @@ function startBrowser(): void {
       window.window.setFullScreen(true);
     windows.push(window);
     current = window;
-    if (!window.isPrivate && !window.webApp) sharedTabs.join(window.tabs);
+    if (!window.isPrivate && !window.webApp && !window.blank) sharedTabs.join(window.tabs);
     if (!window.isPrivate) watchExtensionWindow(window);
     return window;
   };
@@ -1678,10 +1686,22 @@ function startBrowser(): void {
         createPageView: () => createPageView(preloadPath('page-preload'), browsing),
         createOverlay: () => createOverlayView(preloadPath('peek-preload')),
         upgradeHttp: (target) => httpsOnly.upgrade(target),
-        onPromote: (page) => {
+        onPromote: (page, _split, chooseSpace) => {
           const window = mainWindow() ?? openWindow({});
           const id = window.tabs.adoptView(page.view, page, 'active');
           window.focus();
+          if (chooseSpace) {
+            const spaces = [
+              { id: DEFAULT_SPACE_ID, name: t('spaces.default') },
+              ...workspaces.spaces().map((space) => ({ id: space.id, name: space.name })),
+            ];
+            Menu.buildFromTemplate(
+              spaces.map((space) => ({
+                label: space.name,
+                click: () => window.tabs.moveToSpace(id, space.id),
+              })),
+            ).popup({ window: window.window });
+          }
           return (details) => window.tabs.answerWindowOpen(id, details);
         },
         onArchive: ({ url, title }) => {
@@ -1704,6 +1724,7 @@ function startBrowser(): void {
         },
       });
     };
+    openMiniHandler = openMini;
     globalShortcut.register('CommandOrControl+Alt+N', () => {
       if (settings.get().miniWindow) openMini(NEW_TAB_URL);
     });
@@ -1724,7 +1745,7 @@ function startBrowser(): void {
     };
     const external = externalUrls.deliverTo((urls) => {
       const mini = miniWindowUrl(urls, settings.get().miniWindow);
-      if (mini && !routeExternal(mini, urls)) openMini(mini);
+      if (mini && settings.get().externalLinkDefault === 'little-arc' && !routeExternal(mini, urls)) openMini(mini);
       else openExternal(urls);
     });
     const launchUrls = [

@@ -17,6 +17,10 @@
   const rules = $derived(view.values.spaceRules);
   const names = $derived(new Map(view.spaces.map((item) => [item.id, item.name])));
   const options = $derived(view.spaces.map((item) => ({ value: item.id, label: item.name })));
+  const defaultOptions = [
+    { value: 'little-arc' as const, label: t('airTraffic.defaultLittleArc') },
+    { value: 'most-recent-space' as const, label: t('airTraffic.defaultRecentSpace') },
+  ];
   const matchOptions = $derived([
     { value: 'domain' as const, label: t('airTraffic.domain') },
     { value: 'exact' as const, label: t('airTraffic.exact') },
@@ -59,6 +63,17 @@
 </script>
 
 <h2>{t('airTraffic.title')}</h2>
+
+<div class="rule default-rule">
+  <span class="hint">{t('airTraffic.defaultRule')}</span>
+  <Select
+    options={defaultOptions}
+    value={view.values.externalLinkDefault}
+    controlled
+    onchange={(value) => void update({ externalLinkDefault: value })}
+    aria-label={t('airTraffic.defaultRule')}
+  />
+</div>
 
 {#each rules as rule, index ((rule.match ?? 'domain') + rule.host + rule.path)}
   <div class="rule">

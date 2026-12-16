@@ -63,7 +63,7 @@ function fakeView() {
 
 function fixture(overlayLoads = []) {
   const children = [];
-  const calls = { promoted: [], splits: [], canSplit: true, closed: 0, created: [], developerViews: [] };
+  const calls = { promoted: [], splits: [], chooses: [], canSplit: true, closed: 0, created: [], developerViews: [] };
   const window = {
     isDestroyed: () => false,
     contentView: {
@@ -95,9 +95,10 @@ function fixture(overlayLoads = []) {
     },
     upgradeHttp: (url) => (url.startsWith('http:') ? url.replace('http:', 'https:') : null),
     canSplit: () => calls.canSplit,
-    onPromote: (page, split) => {
+    onPromote: (page, split, chooseSpace) => {
       calls.promoted.push(page);
       calls.splits.push(split);
+      calls.chooses.push(chooseSpace === true);
     },
     onClosed: () => calls.closed++,
   });
@@ -296,6 +297,12 @@ test('peek keyboard shortcuts promote normally or into a split', async () => {
   await opened(views);
   assert.equal(key({ key: 'O', shift: true }), true);
   assert.equal(calls.splits.at(-1), true);
+
+  peek.open('https://example.com/', false, owner('tab-1'));
+  await opened(views);
+  assert.equal(key({ key: 'o', alt: true }), true);
+  assert.equal(calls.splits.at(-1), false);
+  assert.equal(calls.chooses.at(-1), true);
 });
 
 test('a page that closes itself takes the card with it', async () => {

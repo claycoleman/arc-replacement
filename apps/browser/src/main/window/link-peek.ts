@@ -7,7 +7,6 @@ import type {
   WebContentsView,
   WindowOpenHandlerResponse,
 } from 'electron';
-import { clipboard } from 'electron';
 import { getLocale } from '../../shared/i18n.js';
 import { peekLayout, peekOrigin, type PeekFrame } from '../../shared/link-peek.js';
 import { PeekChannel, type PeekAction, type PeekColors, type PeekState, type TabId } from '../../shared/types.js';
@@ -53,7 +52,7 @@ export interface LinkPeekHost {
   createOverlay: () => WebContentsView;
   createPageView: (isPrivate: boolean, developer?: boolean) => WebContentsView;
   upgradeHttp: (url: string) => string | null;
-  onPromote: (page: PeekedPage, split: boolean) => WindowOpener;
+  onPromote: (page: PeekedPage, split: boolean, chooseSpace?: boolean) => WindowOpener;
   onClosed: () => void;
 }
 
@@ -184,7 +183,7 @@ export class LinkPeek {
     this.current?.page.webContents.reload();
   }
 
-  promote(split = false): WindowOpener | null {
+  promote(split = false, chooseSpace = false): WindowOpener | null {
     const current = this.current;
     if (!current) return null;
     this.release(current);
@@ -202,6 +201,7 @@ export class LinkPeek {
         edited: current.edited,
       },
       split,
+      chooseSpace,
     );
   }
 
@@ -292,7 +292,7 @@ export class LinkPeek {
       const modifier = process.platform === 'darwin' ? input.meta : input.control;
       if (modifier && input.key.toLowerCase() === 'o') {
         event.preventDefault();
-        if (input.alt) void clipboard.writeText(liveContents(current.page)?.getURL() || current.url);
+        if (input.alt) this.promote(false, true);
         else this.promote(input.shift);
         return;
       }

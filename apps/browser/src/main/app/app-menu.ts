@@ -44,6 +44,7 @@ export function installAppMenu(host: AppMenuHost): void {
       {
         newTab: inWindow((window) => window.toggleNewTabCommand()),
         newWindow: () => host.openWindow({ from: from() }),
+        newBlankWindow: () => host.openWindow({ blank: true, from: from() }),
         newPrivateWindow: () => host.openWindow({ isPrivate: true, from: from() }),
         newDeveloperWindow: () => host.openWindow({ developer: true, from: from() }),
         newPrivateTab: inWindow((window) => window.tabs.open(NEW_TAB_URL, { isPrivate: true })),

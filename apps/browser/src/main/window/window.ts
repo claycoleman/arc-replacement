@@ -260,6 +260,7 @@ export interface AppContext {
   updateSettings(patch: unknown): void;
   deviceId(): DeviceId;
   openWindow(options: WindowOptions): ArchwayWindow;
+  openMini(url: string): void;
   switchProfile(profile: ProfileKind, from: ArchwayWindow): void;
   onWindowChange(persist: PersistChange, window: ArchwayWindow): void;
   sharedTabActivity(window: ArchwayWindow, link: string): number | null;
@@ -282,6 +283,7 @@ export interface WindowOptions {
   space?: string;
   tab?: DetachedTab;
   from?: ArchwayWindow;
+  blank?: boolean;
 }
 
 export class ArchwayWindow {
@@ -300,6 +302,7 @@ export class ArchwayWindow {
   readonly tabs: TabManager;
   readonly isPrivate: boolean;
   readonly isDeveloper: boolean;
+  readonly blank: boolean;
   private agentProjects: AgentProject[] = [];
   private activeProjectId = '';
   private readonly projectTabs = new AgentProjectTabs();
@@ -354,6 +357,7 @@ export class ArchwayWindow {
   ) {
     this.glassApplied = glassAvailable;
     this.isDeveloper = options.developer ?? false;
+    this.blank = options.blank ?? options.saved?.blank ?? false;
     this.isPrivate = this.isDeveloper || (options.isPrivate ?? false);
     this.webApp = this.isPrivate ? null : (options.webApp ?? null);
     this.drawnCaption = !IS_MAC && !this.webApp && app.settings.get().addressInSidebar;
@@ -1928,6 +1932,9 @@ export class ArchwayWindow {
         break;
       case 'reopen-closed-tab':
         tabs.reopenClosed();
+        break;
+      case 'new-blank-window':
+        this.app.openWindow({ blank: true, from: this });
         break;
       case 'new-space':
         this.createSpace();

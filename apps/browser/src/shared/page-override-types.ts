@@ -79,6 +79,7 @@ export type DevCommandId =
   | 'clear-archive'
   | 'clean-tabs'
   | 'reopen-closed-tab'
+  | 'new-blank-window'
   | 'new-space'
   | 'manage-spaces'
   | 'open-link-preferences'

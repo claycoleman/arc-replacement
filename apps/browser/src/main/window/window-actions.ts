@@ -80,6 +80,10 @@ const HANDLERS: ActionHandlers = {
   'activate-tab': (w, action) => {
     w.tabs.activate(action.id, action.animate === true);
   },
+  'open-mini-tab': (w, action) => {
+    const tab = w.tabs.snapshotFor(action.id);
+    if (tab && /^https?:/.test(tab.url)) w.app.openMini(tab.url);
+  },
   'reset-pinned-tab': (w, action) => {
     w.tabs.resetPinned(action.id);
   },

@@ -83,9 +83,14 @@ export function tabMenuTemplate(
   if (tab.pinned || (!tab.isPrivate && /^https?:/.test(tab.url))) {
     template.push({ label: tab.pinned ? t('window.unpinTab') : t('window.pinTab'), click: actions.togglePin });
   }
-  if (tab.pinned && actions.editPinned) template.push({ label: t('window.editPinnedUrl'), click: actions.editPinned });
-  if (tab.pinned && tab.pinnedAway && actions.replacePinned)
-    template.push({ label: t('window.replacePinnedUrl'), click: actions.replacePinned });
+  if (tab.pinned && actions.editPinned)
+    template.push({
+      label: t('window.editPinnedPage'),
+      submenu: [
+        { label: t('window.replacePinnedUrl'), enabled: tab.pinnedAway === true, click: actions.replacePinned },
+        { label: t('window.editPinnedUrl'), click: actions.editPinned },
+      ],
+    });
   if (availability.favorite || (!tab.isPrivate && /^https?:/.test(tab.url))) {
     template.push({
       label: availability.favorite ? t('window.removeFavorite') : t('window.addFavorite'),

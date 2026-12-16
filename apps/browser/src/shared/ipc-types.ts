@@ -21,6 +21,7 @@ export type UiAction =
   | { type: 'new-tab'; url?: string }
   | { type: 'open-chat-link'; url: string }
   | { type: 'activate-tab'; id: TabId; animate?: boolean }
+  | { type: 'open-mini-tab'; id: TabId }
   | { type: 'reset-pinned-tab'; id: TabId }
   | { type: 'reset-pin-and-open'; id: TabId }
   | { type: 'select-tab'; id: TabId; mode: 'toggle' | 'range' }

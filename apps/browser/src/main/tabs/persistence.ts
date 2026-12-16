@@ -66,6 +66,7 @@ export interface SavedWindow extends SavedGroups {
   spaceGroups?: Record<string, SavedGroups>;
   seededSpaces?: string[];
   webAppId?: string;
+  blank?: boolean;
 }
 
 export interface SavedSession {
@@ -87,6 +88,7 @@ export function pinnedOnly(window: SavedWindow): SavedWindow {
     ...(window.spaceGroups && { spaceGroups: window.spaceGroups }),
     ...(window.seededSpaces && { seededSpaces: window.seededSpaces }),
     ...(window.webAppId && { webAppId: window.webAppId }),
+    ...(window.blank && { blank: true }),
   };
 }
 

@@ -12,6 +12,7 @@ interface DeviceMenuItem {
 interface MenuActions {
   newTab(): void;
   newWindow(): void;
+  newBlankWindow(): void;
   newPrivateWindow(): void;
   newPrivateTab(): void;
   newDeveloperWindow(): void;
@@ -119,6 +120,17 @@ export function buildMenu(actions: MenuActions, shortcuts: ShortcutOverrides): M
       label: t('menu.file'),
       submenu: [
         { label: t('menu.newWindow'), accelerator: key('newWindow'), click: actions.newWindow },
+        ...(isMac
+          ? [
+              {
+                label: t('menu.newBlankWindow'),
+                accelerator: 'Ctrl+Cmd+N',
+                visible: false,
+                acceleratorWorksWhenHidden: true,
+                click: actions.newBlankWindow,
+              } satisfies MenuItemConstructorOptions,
+            ]
+          : []),
         { label: t('menu.newPrivateWindow'), accelerator: key('newPrivateWindow'), click: actions.newPrivateWindow },
         { label: t('menu.newDeveloperWindow'), click: actions.newDeveloperWindow },
         { type: 'separator' },

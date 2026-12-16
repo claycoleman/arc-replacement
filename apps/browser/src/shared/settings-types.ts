@@ -19,6 +19,7 @@ export interface SettingsValues {
   startupBehavior: 'restore' | 'new-tab' | 'pages';
   startupUrls: string[];
   spaceRules: import('./space-rules').SpaceRule[];
+  externalLinkDefault: 'little-arc' | 'most-recent-space';
   panelCollapsed: boolean;
   pinnedCollapsed: boolean;
   addressInSidebar: boolean;

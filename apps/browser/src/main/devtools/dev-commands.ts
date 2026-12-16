@@ -29,6 +29,7 @@ const ACTION_COMMAND_IDS = new Set([
   'clear-archive',
   'clean-tabs',
   'reopen-closed-tab',
+  'new-blank-window',
   'new-space',
   'manage-spaces',
   'open-link-preferences',
@@ -86,6 +87,7 @@ export function devCommands(): readonly DevCommand[] {
       shortcut: '⇧⌘T',
       keywords: 'reopen restore closed tab archive',
     },
+    { id: 'new-blank-window', title: 'New blank window', keywords: 'new blank separate window tabs not shared' },
     { id: 'new-space', title: 'New Space', keywords: 'new create space profile' },
     { id: 'manage-spaces', title: 'Manage Spaces', keywords: 'manage edit reorder spaces workspaces library' },
     {

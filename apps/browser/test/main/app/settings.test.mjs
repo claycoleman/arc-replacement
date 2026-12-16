@@ -45,6 +45,7 @@ test('unknown or mistyped fields fall back', () => {
       startupBehavior: 'restore',
       startupUrls: [],
       spaceRules: [],
+      externalLinkDefault: 'little-arc',
       panelCollapsed: false,
       pinnedCollapsed: false,
       addressInSidebar: false,

@@ -41,6 +41,7 @@ const DEFAULTS: Settings = {
   startupBehavior: 'restore',
   startupUrls: [],
   spaceRules: [],
+  externalLinkDefault: 'little-arc',
   panelCollapsed: false,
   pinnedCollapsed: false,
   addressInSidebar: false,
@@ -137,6 +138,7 @@ export function sanitizeSettings(data: unknown, base: Settings = DEFAULTS): Sett
     startupBehavior,
     startupUrls,
     spaceRules,
+    externalLinkDefault,
     panelCollapsed,
     pinnedCollapsed,
     addressInSidebar,
@@ -218,6 +220,10 @@ export function sanitizeSettings(data: unknown, base: Settings = DEFAULTS): Sett
         : base.startupBehavior,
     startupUrls: Array.isArray(startupUrls) ? sanitizeStartupUrls(startupUrls) : base.startupUrls,
     spaceRules: Array.isArray(spaceRules) ? sanitizeSpaceRules(spaceRules) : base.spaceRules,
+    externalLinkDefault:
+      externalLinkDefault === 'most-recent-space' || externalLinkDefault === 'little-arc'
+        ? externalLinkDefault
+        : base.externalLinkDefault,
     panelCollapsed: typeof panelCollapsed === 'boolean' ? panelCollapsed : base.panelCollapsed,
     pinnedCollapsed: typeof pinnedCollapsed === 'boolean' ? pinnedCollapsed : base.pinnedCollapsed,
     addressInSidebar: typeof addressInSidebar === 'boolean' ? addressInSidebar : base.addressInSidebar,
